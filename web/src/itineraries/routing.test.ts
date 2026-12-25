@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { distance, formatDistance, formatDuration, straightRoute } from './routing.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { distance, formatDistance, formatDuration, roadRoute, simplify, straightRoute } from './routing.ts';
 import type { Coordinates } from './types.ts';
 
 const PARIS: Coordinates = [2.3522, 48.8566];
@@ -20,6 +20,33 @@ describe('itinéraire en ligne droite', () => {
 
   it("n'annonce pas de durée en voiture à travers l'Atlantique", () => {
     expect(straightRoute([PARIS, FORT_DE_FRANCE]).duration_s).toBeNull();
+  });
+});
+
+describe('itinéraire par la route', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const answer = (snap: number) => ({
+    code: 'Ok',
+    waypoints: [{ distance: 12 }, { distance: snap }],
+    routes: [{ distance: 465_000, duration: 16_000, geometry: { coordinates: [PARIS, LYON] } }],
+  });
+  const stub = (body: unknown) => vi.stubGlobal('fetch', async () => new Response(JSON.stringify(body)));
+
+  it('garde le trajet d’OSRM', async () => {
+    stub(answer(80));
+    expect(await roadRoute([PARIS, LYON])).toMatchObject({ routing: 'osrm', distance_m: 465_000 });
+  });
+  it('refuse un trajet qui part d’une route à des milliers de kilomètres', async () => {
+    stub(answer(19_045_702));
+    expect(await roadRoute([PARIS, LYON])).toBeNull();
+  });
+  it('rend null si OSRM ne répond pas', async () => {
+    vi.stubGlobal('fetch', async () => Promise.reject(new Error('hors ligne')));
+    expect(await roadRoute([PARIS, LYON])).toBeNull();
+  });
+  it('allège le tracé sans perdre les virages', () => {
+    const turn: Coordinates = [2.5, 48];
+    expect(simplify([[2, 48], [2.25, 48.00001], turn, [2.5, 47.5]])).toEqual([[2, 48], turn, [2.5, 47.5]]);
   });
 });
 

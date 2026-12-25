@@ -1,0 +1,10 @@
+[
+{"source":"unesco","source_id":"1567","name":"Sites funéraires et mémoriels de la Première Guerre mondiale (Front Ouest)","lat":null,"lng":null,"reason":"sans_coordonnees"},
+{"source":"merimee","source_id":"PA22000050","name":"Phare des Roches-Douvres","lat":49.1050631898143,"lng":-2.81420936774126,"reason":"hors_departement"},
+{"source":"wikidata","source_id":"Q24278938","name":"Gouf de Capbreton","lat":43.67109,"lng":-1.620728,"reason":"hors_departement"},
+{"source":"wikidata","source_id":"Q24939904","name":"Caune de Bélesta","lat":41.71707,"lng":2.58905,"reason":"hors_departement"},
+{"source":"wikidata","source_id":"Q2935220","name":"Camp Morand","lat":35.8846,"lng":2.7521,"reason":"hors_departement"},
+{"source":"wikidata","source_id":"Q48760396","name":"Camp de Bedeau","lat":34.4952,"lng":-0.8185,"reason":"hors_departement"},
+{"source":"wikidata","source_id":"Q66811868","name":"Fani Maoré","lat":-12.848,"lng":45.4655,"reason":"hors_departement"},
+{"source":"museofile","source_id":"M7042B","name":"Muséum d'histoire naturelle, Lyon","lat":null,"lng":null,"reason":"sans_coordonnees"}
+]

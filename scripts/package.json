@@ -1,0 +1,36 @@
+{
+  "name": "@atlas/scripts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "geo": "tsx geo.ts",
+    "unesco": "tsx ingest/unesco.ts",
+    "merimee": "tsx ingest/merimee.ts",
+    "villages": "tsx ingest/plus-beaux-villages.ts",
+    "cites": "tsx ingest/petites-cites.ts",
+    "art-et-histoire": "tsx ingest/art-et-histoire.ts",
+    "sites-classes": "tsx ingest/sites-classes.ts",
+    "museofile": "tsx ingest/museofile.ts",
+    "wikidata": "tsx ingest/wikidata.ts",
+    "merge": "tsx merge.ts",
+    "ingest": "npm run geo && npm run unesco && npm run merimee && npm run villages && npm run cites && npm run art-et-histoire && npm run sites-classes && npm run museofile && npm run wikidata && npm run merge"
+  },
+  "dependencies": {
+    "@atlas/server": "^0.1.0",
+    "@atlas/shared": "^0.1.0",
+    "csv-parse": "^7.0.3",
+    "fast-xml-parser": "^5.12.2",
+    "topojson-client": "^3.1.0",
+    "topojson-server": "^3.0.1",
+    "topojson-simplify": "^3.0.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/geojson": "^7946.0.16",
+    "@types/topojson-client": "^3.1.5",
+    "@types/topojson-server": "^3.0.4",
+    "@types/topojson-simplify": "^3.0.3",
+    "@types/topojson-specification": "^1.0.5"
+  }
+}

@@ -1,0 +1,60 @@
+import type { CategoryCode } from './categories.ts';
+
+export interface PlaceImage {
+  /** Fichier original sur Wikimedia Commons */
+  url: string;
+  author: string;
+  license: string;
+  license_url: string | null;
+  /** Page Commons de la photo */
+  page: string;
+}
+
+/** Version légère, pour la carte et les listes. */
+export interface PlaceSummary {
+  id: string;
+  name: string;
+  category: CategoryCode;
+  categories: CategoryCode[];
+  lat: number;
+  lng: number;
+  dept: string;
+  region_current: string;
+  region_legacy: string;
+  /** Nom en langue régionale, s'il est connu. */
+  name_local: string | null;
+}
+
+export interface Place extends PlaceSummary {
+  name_local_lang: string | null;
+  description: string | null;
+  source: string;
+  source_id: string;
+  wikidata_id: string | null;
+  images: PlaceImage[];
+  url_official: string | null;
+  url_wikipedia: string | null;
+  unesco_year: number | null;
+  sources: { source: string; source_id: string }[];
+}
+
+export type RegionKind = 'current' | 'legacy' | 'collectivity';
+
+export interface Region {
+  code: string;
+  name: string;
+  kind: RegionKind;
+  lat: number;
+  lng: number;
+  count: number;
+}
+
+export interface Department {
+  code: string;
+  name: string;
+  region_current: string;
+  region_legacy: string;
+  lat: number;
+  lng: number;
+  count: number;
+}

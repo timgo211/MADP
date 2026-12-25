@@ -1,0 +1,160 @@
+import 'maplibre-gl/dist/maplibre-gl.css';
+import type { PlaceSummary } from '@atlas/shared';
+import { AttributionControl, Map as MapLibreMap, Marker, setWorkerUrl, type GeoJSONSource, type MapGeoJSONFeature } from 'maplibre-gl';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useIsDesktop } from '../lib/useMediaQuery.ts';
+import { useAtlas } from '../store/atlas.ts';
+import { matches, useFilters } from '../store/filters.ts';
+import { useUi } from '../store/ui.ts';
+import { departmentBubbles, regionBubbles, type Bubble } from './groups.ts';
+import { DEPARTMENT_MAX_ZOOM, mapStyle, PLACES_SOURCE, REGION_MAX_ZOOM } from './style.ts';
+
+setWorkerUrl(workerUrl);
+
+const FRANCE: [number, number, number, number] = [-5.3, 41.2, 9.7, 51.2];
+/** Largeur de la fiche sur ordinateur : le lieu choisi est recentré dans la partie visible. */
+export const PANEL_WIDTH = 400;
+
+type Level = 'region' | 'department' | 'place';
+const levelAt = (zoom: number): Level =>
+  zoom < REGION_MAX_ZOOM ? 'region' : zoom < DEPARTMENT_MAX_ZOOM ? 'department' : 'place';
+
+const toFeatures = (places: readonly PlaceSummary[]) => ({
+  type: 'FeatureCollection' as const,
+  features: places.map(({ id, name, category, lat, lng }) => ({
+    type: 'Feature' as const,
+    geometry: { type: 'Point' as const, coordinates: [lng, lat] },
+    properties: { id, name, category },
+  })),
+});
+
+function bubbleElement({ name, count, level }: Bubble, onClick: () => void): HTMLElement {
+  const button = document.createElement('button');
+  const size = Math.round((level === 'region' ? 30 : 26) + Math.min(Math.sqrt(count), 26) * 0.75);
+  button.className = 'atlas-bubble';
+  button.style.width = button.style.height = `${size}px`;
+  button.textContent = count.toLocaleString('fr');
+  button.setAttribute('aria-label', `${name} : ${count} lieux`);
+  button.title = name;
+  button.addEventListener('click', (event) => {
+    event.stopPropagation();
+    onClick();
+  });
+  return button;
+}
+
+export function AtlasMap() {
+  const container = useRef<HTMLDivElement>(null);
+  const [map, setMap] = useState<MapLibreMap | null>(null);
+  const [level, setLevel] = useState<Level>('region');
+  const isDesktop = useIsDesktop();
+
+  const { places, regions, departments } = useAtlas();
+  const { categories, scheme, region, dept } = useFilters();
+  const { selectedId, select, target, flyTo } = useUi();
+
+  const visible = useMemo(
+    () => places.filter((place) => matches(place, { categories, scheme, region, dept })),
+    [places, categories, scheme, region, dept],
+  );
+
+  useEffect(() => {
+    if (!container.current) return;
+    const instance = new MapLibreMap({
+      container: container.current,
+      style: mapStyle,
+      bounds: FRANCE,
+      // En bas, la place des boutons.
+      fitBoundsOptions: { padding: { top: 12, right: 12, bottom: 112, left: 12 } },
+      minZoom: 1.5,
+      attributionControl: false,
+      dragRotate: false,
+      pitchWithRotate: false,
+    });
+    instance.touchZoomRotate.disableRotation();
+    instance.addControl(new AttributionControl({ compact: true }), 'top-left');
+    const updateLevel = () => setLevel(levelAt(instance.getZoom()));
+    instance.on('zoom', updateLevel);
+    instance.once('style.load', () => {
+      updateLevel();
+      setMap(instance);
+    });
+    return () => {
+      setMap(null);
+      instance.remove();
+    };
+  }, []);
+
+  // Clics sur les pins et les amas.
+  useEffect(() => {
+    if (!map) return;
+    const onPin = ({ features }: { features?: MapGeoJSONFeature[] }) => {
+      const id: unknown = features?.[0]?.properties.id;
+      if (typeof id === 'string') select(id);
+    };
+    const onCluster = async ({ features }: { features?: MapGeoJSONFeature[] }) => {
+      const feature = features?.[0];
+      if (feature?.geometry.type !== 'Point') return;
+      const [lng = 0, lat = 0] = feature.geometry.coordinates;
+      const source = map.getSource<GeoJSONSource>(PLACES_SOURCE);
+      const zoom = await source?.getClusterExpansionZoom(Number(feature.properties.cluster_id));
+      map.easeTo({ center: [lng, lat], zoom: (zoom ?? map.getZoom()) + 0.3 });
+    };
+    const pointer = () => void (map.getCanvas().style.cursor = 'pointer');
+    const arrow = () => void (map.getCanvas().style.cursor = '');
+    const subscriptions = [
+      map.on('click', 'pins', onPin),
+      map.on('click', 'clusters', (event) => void onCluster(event)),
+      ...['pins', 'clusters'].flatMap((layer) => [map.on('mouseenter', layer, pointer), map.on('mouseleave', layer, arrow)]),
+    ];
+    return () => subscriptions.forEach((subscription) => subscription.unsubscribe());
+  }, [map, select]);
+
+  useEffect(() => {
+    void map?.getSource<GeoJSONSource>(PLACES_SOURCE)?.setData(toFeatures(visible));
+  }, [map, visible]);
+
+  useEffect(() => {
+    if (!map) return;
+    map.setLayoutProperty('regions-current', 'visibility', scheme === 'current' ? 'visible' : 'none');
+    map.setLayoutProperty('regions-legacy', 'visibility', scheme === 'legacy' ? 'visible' : 'none');
+  }, [map, scheme]);
+
+  // Bulles par région ou par département, selon le zoom.
+  useEffect(() => {
+    if (!map || level === 'place') return;
+    const bubbles = level === 'region' ? regionBubbles(visible, regions, scheme) : departmentBubbles(visible, departments);
+    const markers = bubbles.map((bubble) => {
+      const overseas = /^(C-|[RL]-0|97|98)/.test(bubble.code) || bubble.code.length === 3;
+      const zoom = level === 'region' && !overseas ? REGION_MAX_ZOOM + 0.7 : DEPARTMENT_MAX_ZOOM + 0.4;
+      const element = bubbleElement(bubble, () => flyTo({ lat: bubble.lat, lng: bubble.lng, zoom }));
+      return new Marker({ element }).setLngLat([bubble.lng, bubble.lat]).addTo(map);
+    });
+    return () => markers.forEach((marker) => marker.remove());
+  }, [map, level, visible, regions, departments, scheme, flyTo]);
+
+  useEffect(() => {
+    if (map && target) map.flyTo({ center: [target.lng, target.lat], zoom: target.zoom, speed: 1.6 });
+  }, [map, target]);
+
+  // Lieu choisi : pin agrandi, recentré dans la partie que la fiche ne cache pas.
+  useEffect(() => {
+    const place = places.find(({ id }) => id === selectedId);
+    if (!map || !place) return;
+    const element = document.createElement('div');
+    element.className = 'atlas-selected';
+    element.dataset.category = place.category;
+    const marker = new Marker({ element }).setLngLat([place.lng, place.lat]).addTo(map);
+    const height = map.getContainer().clientHeight;
+    map.easeTo({
+      center: [place.lng, place.lat],
+      zoom: Math.max(map.getZoom(), DEPARTMENT_MAX_ZOOM + 1),
+      offset: isDesktop ? [-PANEL_WIDTH / 2, 0] : [0, -height * 0.28],
+      duration: 700,
+    });
+    return () => void marker.remove();
+  }, [map, places, selectedId, isDesktop]);
+
+  return <div ref={container} className="size-full" role="region" aria-label="Carte des lieux" />;
+}

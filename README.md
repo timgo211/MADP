@@ -94,6 +94,8 @@ Le mode hors-ligne demande la version finale (`npm run build && npm run preview`
 
 ## Sources et licences
 
+La même liste s'affiche dans l'application, au bas de « Mes Pépites » (`web/src/mine/SourcesPage.tsx`).
+
 - Patrimoine mondial : descriptions de l'UNESCO sous CC BY-SA 3.0 IGO, créditées dans chaque fiche. Noms et coordonnées pris dans Wikidata, car le site de l'UNESCO demande une [autorisation écrite](https://whc.unesco.org/en/faq/126) pour republier ses données. Son logo n'est pas utilisé.
 - Base Mérimée : ministère de la Culture, Licence Ouverte.
 - Musées de France (Muséofile) et Petites Cités de Caractère (liste d'août 2023) : Licence Ouverte.

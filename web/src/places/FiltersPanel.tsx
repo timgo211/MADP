@@ -40,20 +40,22 @@ function Select({ label, value, all, options, onChange }: SelectProps) {
 export function FiltersPanel({ onDone }: { onDone?: () => void }) {
   const { places, regions, departments } = useAtlas();
   const filters = useFilters();
-  const { categories, scheme, region, dept } = filters;
+  const { categories, scheme, region, dept, localName } = filters;
 
   const count = useMemo(
-    () => places.filter((place) => matches(place, { categories, scheme, region, dept })).length,
-    [places, categories, scheme, region, dept],
+    () => places.filter((place) => matches(place, { categories, scheme, region, dept, localName })).length,
+    [places, categories, scheme, region, dept, localName],
   );
   // Nombre de lieux par catégorie dans la zone choisie, pour ne pas cocher à l'aveugle.
-  const totals = useMemo(() => {
+  const { totals, localNames } = useMemo(() => {
     const result = new Map<string, number>();
+    let named = 0;
     for (const place of places) {
-      if (!matches(place, { categories: [], scheme, region, dept })) continue;
+      if (!matches(place, { categories: [], scheme, region, dept, localName: false })) continue;
+      if (place.name_local) named++;
       for (const category of place.categories) result.set(category, (result.get(category) ?? 0) + 1);
     }
-    return result;
+    return { totals: result, localNames: named };
   }, [places, scheme, region, dept]);
 
   const regionOptions = regions
@@ -94,6 +96,12 @@ export function FiltersPanel({ onDone }: { onDone?: () => void }) {
           })}
         </div>
       </fieldset>
+
+      <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+        <input type="checkbox" checked={localName} onChange={filters.toggleLocalName} className="size-5 accent-ink" />
+        <span className="flex-1">Avec un nom en langue régionale</span>
+        <span className="text-ink/50 tabular-nums">{localNames.toLocaleString('fr')}</span>
+      </label>
 
       <fieldset className="space-y-3">
         <legend className="mb-2 text-sm text-ink/70">Découpage des régions</legend>

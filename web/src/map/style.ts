@@ -4,6 +4,7 @@ import { geoUrl } from '../lib/api.ts';
 
 const INK = '#1F1B16';
 const PAPER = '#F5EFE6';
+const OUTSIDE = '#E8E0D1';
 
 /** Zoom en dessous duquel on regroupe par région, puis par département. */
 export const REGION_MAX_ZOOM = 6;
@@ -29,7 +30,7 @@ const outline = (source: string, minzoom: number, maxzoom: number, width: number
     minzoom,
     maxzoom,
     layout: { 'line-join': 'round' },
-    paint: { 'line-color': INK, 'line-width': width, 'line-opacity': 0.55 },
+    paint: { 'line-color': INK, 'line-width': width, 'line-opacity': 0.8 },
   }) as const;
 
 export const ROUTE_SOURCE = 'route';
@@ -43,8 +44,9 @@ export const mapStyle: StyleSpecification = {
     'regions-current': { type: 'geojson', data: geoUrl('regions-current') },
     'regions-legacy': { type: 'geojson', data: geoUrl('regions-legacy') },
     departments: { type: 'geojson', data: geoUrl('departments') },
+    outside: { type: 'geojson', data: geoUrl('outside') },
     [ROUTE_SOURCE]: { type: 'geojson', data: EMPTY },
-    [PLACES_SOURCE]: { type: 'geojson', data: EMPTY, cluster: true, clusterRadius: 34, clusterMaxZoom: 13 },
+    [PLACES_SOURCE]: { type: 'geojson', data: EMPTY, cluster: true, clusterRadius: 24, clusterMaxZoom: 12 },
   },
   layers: [
     { id: 'paper', type: 'background', paint: { 'background-color': PAPER } },
@@ -59,8 +61,16 @@ export const mapStyle: StyleSpecification = {
         'raster-opacity': ['interpolate', ['linear'], ['zoom'], 5, 0.35, 9, 0.6, 14, 0.8],
       },
     },
-    outline('regions-current', 0, 24, 1.1),
-    outline('regions-legacy', 0, 24, 1.1),
+    {
+      id: 'outside',
+      type: 'fill',
+      source: 'outside',
+      maxzoom: 10.5,
+      // Cache mer et pays voisins, avec leurs noms en langues étrangères ; s'efface de près, où les côtes simplifiées seraient fausses.
+      paint: { 'fill-color': OUTSIDE, 'fill-antialias': false, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 8, 1, 10.5, 0] },
+    },
+    outline('regions-current', 0, 24, 1.4),
+    outline('regions-legacy', 0, 24, 1.4),
     outline('departments', REGION_MAX_ZOOM, 24, 0.6),
     {
       id: ROUTE_SOURCE,

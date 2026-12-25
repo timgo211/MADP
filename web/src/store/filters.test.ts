@@ -4,7 +4,7 @@ import { activeCount, matches, useFilters } from './filters.ts';
 
 const place: PlaceSummary = {
   id: 'Q1', name: 'Haut-Kœnigsbourg', category: 'legende_mythe', categories: ['legende_mythe', 'monument_historique'],
-  lat: 48.25, lng: 7.34, dept: '67', region_current: 'R-44', region_legacy: 'L-42',
+  lat: 48.25, lng: 7.34, dept: '67', region_current: 'R-44', region_legacy: 'L-42', name_local: 'Hohkönigsburg',
 };
 const state = () => useFilters.getState();
 
@@ -18,6 +18,12 @@ describe('filtres', () => {
     state().toggleCategory('monument_historique');
     state().toggleCategory('musee');
     expect(matches(place, state())).toBe(false);
+  });
+  it('ne garde que les noms régionaux si demandé', () => {
+    state().toggleLocalName();
+    expect(matches(place, state())).toBe(true);
+    expect(matches({ ...place, name_local: null }, state())).toBe(false);
+    expect(activeCount(state())).toBe(1);
   });
   it('suit le découpage choisi, actuel ou ancien', () => {
     state().setRegion('R-44');

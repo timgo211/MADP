@@ -10,7 +10,7 @@ import type { Db } from './db.ts';
 import { getPlace, listDepartments, listPlaces, listRegions } from './places.ts';
 
 const GEO_DIR = new URL('../../data/geo/', import.meta.url);
-const GEO_LAYERS = ['departments', 'regions-current', 'regions-legacy'] as const;
+const GEO_LAYERS = ['departments', 'regions-current', 'regions-legacy', 'outside'] as const;
 
 const list = z.string().transform((value) => value.split(',').filter(Boolean));
 const placesQuery = z.object({
@@ -22,6 +22,7 @@ const placesQuery = z.object({
   categories: list.pipe(z.array(z.enum(CATEGORY_CODES))).optional(),
   region: z.string().optional(),
   dept: z.string().optional(),
+  name_local: z.literal('1').optional(),
 });
 
 export interface AppOptions {
@@ -38,7 +39,8 @@ export function createApp(db: Db, { corsOrigins = [] }: AppOptions = {}): Hono {
   app.get('/places', (c) => {
     const query = placesQuery.safeParse(c.req.query());
     if (!query.success) return c.json({ error: z.prettifyError(query.error) }, 400);
-    return c.json(listPlaces(db, query.data));
+    const { name_local, ...filter } = query.data;
+    return c.json(listPlaces(db, { ...filter, localName: name_local === '1' }));
   });
   app.get('/places/:id', (c) => {
     const place = getPlace(db, c.req.param('id'));

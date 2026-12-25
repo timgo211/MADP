@@ -20,6 +20,7 @@ beforeAll(() => {
     INSERT INTO places (id, name, category, lat, lng, dept, region_current, region_legacy, source, source_id, images, updated_at) VALUES
       ('a', 'Val sans retour', 'legende_mythe', 48, -2.28, '56', 'R-53', 'L-53', 'wikidata', 'Q1', '[{"url":"u","author":"Ralph","license":"CC0","license_url":null,"page":"p"}]', 'x'),
       ('b', 'Lagons', 'unesco', -21, 165, '988', 'C-988', 'C-988', 'unesco', '1115', '[]', 'x');
+    UPDATE places SET name_local = 'Traoñ an Distro' WHERE id = 'a';
     INSERT INTO place_categories VALUES ('a', 'legende_mythe'), ('b', 'unesco'), ('b', 'legende_mythe');
     INSERT INTO place_sources VALUES ('wikidata', 'Q1', 'a'), ('unesco', '1115', 'b');
   `);
@@ -44,6 +45,7 @@ describe('GET /places', () => {
     expect(await ids('/places?categories=legende_mythe,unesco&bbox=-5,47,0,49')).toEqual(['a']);
     expect(await ids('/places?region=L-53')).toEqual(['a']);
     expect(await ids('/places?dept=988')).toEqual(['b']);
+    expect(await ids('/places?name_local=1')).toEqual(['a']);
   });
   it("accepte une zone qui franchit l'antiméridien", async () => {
     expect(await ids('/places?bbox=160,-30,-140,0')).toEqual(['b']);

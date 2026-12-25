@@ -17,6 +17,8 @@ interface ItinerariesState {
   /** Ajoute le lieu à l'itinéraire ouvert, ou en commence un. L'enlève s'il y est déjà. */
   toggleStop: (placeId: string) => void;
   remove: (id: string) => void;
+  /** Écrit des itinéraires venus d'une sauvegarde, avec leur date d'origine. */
+  restore: (itineraries: readonly Itinerary[]) => Promise<void>;
 }
 
 /** Coordonnées des étapes ; un lieu disparu de l'atlas est ignoré. */
@@ -92,6 +94,11 @@ export const useItineraries = create<ItinerariesState>((set, get) => {
       if (!current) return create([placeId]);
       const { id, stops } = current;
       setStops(id, stops.includes(placeId) ? stops.filter((stop) => stop !== placeId) : [...stops, placeId]);
+    },
+    restore: async (incoming) => {
+      const transaction = (await localDb()).transaction('itineraries', 'readwrite');
+      await Promise.all([...incoming.map((itinerary) => transaction.store.put(itinerary)), transaction.done]);
+      set(({ itineraries }) => ({ itineraries: { ...itineraries, ...Object.fromEntries(incoming.map((item) => [item.id, item])) } }));
     },
     remove: (id) => {
       set(({ itineraries, currentId }) => {

@@ -8,7 +8,7 @@ async function keepAtlas(): Promise<void> {
   // Fond de carte et photos déjà affichés pendant cette première visite.
   const seen = performance.getEntriesByType('resource').map(({ name }) => name).filter((url) => /\/\d+\/\d+\/\d+\.png$|upload\.wikimedia\.org/.test(url));
   void Promise.allSettled(seen.map((url) => fetch(url)));
-  await Promise.all([fetchPlaces(), fetchRegions(), fetchDepartments(), ...(['regions-current', 'regions-legacy', 'departments'] as const).map((layer) => fetch(geoUrl(layer)))]);
+  await Promise.all([fetchPlaces(), fetchRegions(), fetchDepartments(), ...(['regions-current', 'regions-legacy', 'departments', 'outside'] as const).map((layer) => fetch(geoUrl(layer)))]);
 }
 
 export function installOffline(): void {

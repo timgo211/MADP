@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { regionBubbles } from './groups.ts';
 
 const place = (id: string, region_current: string, region_legacy: string): PlaceSummary => ({
-  id, name: id, category: 'unesco', categories: ['unesco'], lat: 0, lng: 0, dept: 'x', region_current, region_legacy,
+  id, name: id, category: 'unesco', categories: ['unesco'], lat: 0, lng: 0, dept: 'x', region_current, region_legacy, name_local: null,
 });
 const region = (code: string, kind: Region['kind']): Region => ({ code, name: code, kind, lat: 0, lng: 0, count: 0 });
 

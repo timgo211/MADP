@@ -13,6 +13,7 @@ const place = (id: string, region_current: string, categories: PlaceSummary['cat
   dept: '29',
   region_current,
   region_legacy: 'L-53',
+  name_local: null,
 });
 
 const places = [place('a', 'R-53', ['unesco', 'monument_historique']), place('b', 'R-53', ['monument_historique']), place('c', 'R-28', ['unesco'])];

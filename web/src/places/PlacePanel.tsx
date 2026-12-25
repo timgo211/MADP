@@ -1,5 +1,5 @@
-import { CATEGORIES } from '@atlas/shared';
-import { ExternalLink, Heart, X } from 'lucide-react';
+import { CATEGORIES, type CategoryCode, type PlaceImage } from '@atlas/shared';
+import { ChevronDown, ExternalLink, Heart, ImageOff, X } from 'lucide-react';
 import { useState } from 'react';
 import { ItineraryButton } from '../itineraries/ItineraryButton.tsx';
 import { cn } from '../lib/cn.ts';
@@ -32,11 +32,13 @@ export function PlacePanel({ id }: { id: string }) {
   const nameOf = (list: { code: string; name: string }[], code: string) => list.find((item) => item.code === code)?.name;
   const area = [...new Set([nameOf(departments, summary.dept), nameOf(regions, summary.region_current)])].filter(Boolean).join(', ');
   const image = place?.images[0];
+  const [source] = place ? sourceLinks(place) : [];
+  const link = place?.url_official ? { label: 'Site officiel', url: place.url_official } : source && { label: `Voir la source : ${source.label}`, url: source.url };
   const description = extract ?? place?.description;
 
   return (
     <article key={id} className="pb-6">
-      {image && <Photo key={image.url} image={image} name={summary.name} />}
+      {image ? <Photo key={image.url} image={image} name={summary.name} category={summary.category} /> : place && <NoPhoto category={summary.category} text="Pas de photo libre de droits" />}
       <div className="space-y-5 px-5 pt-4">
         <header className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
@@ -52,11 +54,11 @@ export function PlacePanel({ id }: { id: string }) {
           </Button>
         </header>
 
-        <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
+        <ul aria-label="Catégories" className="flex flex-wrap gap-2 text-[13px]">
           {summary.categories.map((category) => (
-            <li key={category} className="flex items-center gap-1.5">
+            <li key={category} className="flex min-h-7 items-center gap-1.5 rounded-full border border-ink/20 bg-white/35 px-2.5">
               <CategoryDot category={category} />
-              {CATEGORIES[category].label}
+              {CATEGORIES[category].singular}
               {category === 'unesco' && place?.unesco_year && `, ${place.unesco_year}`}
             </li>
           ))}
@@ -70,9 +72,9 @@ export function PlacePanel({ id }: { id: string }) {
 
         {place && (
           <footer className="space-y-3 border-t border-ink/15 pt-4 text-sm">
-            {place.url_official && (
+            {link && (
               <Button asChild className="w-full">
-                <a href={place.url_official} target="_blank" rel="noreferrer">Site officiel<ExternalLink aria-hidden /></a>
+                <a href={link.url} target="_blank" rel="noreferrer">{link.label}<ExternalLink aria-hidden /></a>
               </Button>
             )}
             <p className="text-ink/70">
@@ -91,19 +93,29 @@ export function PlacePanel({ id }: { id: string }) {
   );
 }
 
-function Photo({ image, name }: { image: Parameters<typeof thumbnail>[0]; name: string }) {
-  // Une photo plus petite que la vignette demandée n'a pas de vignette : on prend l'original.
-  const [attempt, setAttempt] = useState<'thumbnail' | 'original' | 'none'>('thumbnail');
-  if (attempt === 'none') return null;
+/** Même place que la photo, en plus bas : une absence assumée, pas une image cassée. */
+function NoPhoto({ category, text }: { category: CategoryCode; text: string }) {
+  return (
+    <div className="flex h-24 items-center justify-center gap-2 border-b border-ink/10 text-[13px] text-ink/60" style={{ background: `color-mix(in srgb, ${CATEGORIES[category].color} 14%, var(--color-paper))` }}>
+      <ImageOff aria-hidden className="size-4" />
+      {text}
+    </div>
+  );
+}
+
+function Photo({ image, name, category }: { image: PlaceImage; name: string; category: CategoryCode }) {
+  // Une photo plus petite que la vignette demandée n'a pas de vignette : on tente la petite, jamais l'original, trop lourd.
+  const [attempt, setAttempt] = useState<'full' | 'small' | 'none'>('full');
+  if (attempt === 'none') return <NoPhoto category={category} text="La photo n'a pas pu être chargée" />;
   return (
     <figure>
       <img
-        src={attempt === 'original' ? image.url : thumbnail(image, 960)}
-        srcSet={attempt === 'original' ? undefined : `${thumbnail(image, 500)} 500w, ${thumbnail(image, 960)} 960w`}
+        src={thumbnail(image, attempt === 'small' ? 500 : 960)}
+        srcSet={attempt === 'small' ? undefined : `${thumbnail(image, 500)} 500w, ${thumbnail(image, 960)} 960w`}
         sizes="(min-width: 900px) 400px, 100vw"
         alt={name}
         crossOrigin="anonymous"
-        onError={() => setAttempt(attempt === 'thumbnail' ? 'original' : 'none')}
+        onError={() => setAttempt(attempt === 'full' ? 'small' : 'none')}
         className="h-52 w-full bg-ink/10 object-cover"
       />
       <figcaption className="truncate px-5 pt-1.5 text-xs text-ink/60">
@@ -122,9 +134,10 @@ function Description({ text, fromWikipedia }: { text: string; fromWikipedia: boo
     <div className="text-[15px] leading-relaxed">
       <p className={cn(long && !open && 'line-clamp-5')}>{text}</p>
       {long && (
-        <button type="button" onClick={() => setOpen(!open)} className="mt-1 min-h-9 text-sm font-medium underline decoration-ochre underline-offset-3">
+        <Button size="sm" className="mt-2.5" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? 'Réduire' : 'Lire la suite'}
-        </button>
+          <ChevronDown aria-hidden className={cn('transition-transform', open && 'rotate-180')} />
+        </Button>
       )}
       {fromWikipedia && <p className="mt-1 text-xs text-ink/60">Texte de Wikipédia, CC BY-SA 4.0</p>}
     </div>

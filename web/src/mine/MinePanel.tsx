@@ -6,6 +6,7 @@ import { CategoryDot } from '../places/CategoryDot.tsx';
 import { useAtlas } from '../store/atlas.ts';
 import { useFlags, type Flag } from '../store/flags.ts';
 import { useUi } from '../store/ui.ts';
+import { BackupSection } from './BackupSection.tsx';
 import { byCategory, byRegion, formatShare, progressBy, type Progress } from './stats.ts';
 
 const LISTS = {
@@ -36,6 +37,7 @@ export function MinePanel() {
         ))}
       </div>
       {view === 'stats' ? <Stats /> : <PlaceList view={view} />}
+      <BackupSection />
     </div>
   );
 }
@@ -79,7 +81,7 @@ function PlaceList({ view }: { view: keyof typeof LISTS }) {
             </span>
             {flag.rating && (
               <span className="flex items-center gap-1 text-sm tabular-nums">
-                <span className="sr-only">Mon avis :</span>
+                <span className="sr-only">Ma note :</span>
                 {flag.rating}
                 <Star aria-hidden className="size-4 fill-ochre text-ochre" />
               </span>

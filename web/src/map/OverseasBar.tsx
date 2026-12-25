@@ -1,4 +1,7 @@
+import { useEffect, useMemo, useRef } from 'react';
+import { cn } from '../lib/cn.ts';
 import { useAtlas } from '../store/atlas.ts';
+import { distance } from '../itineraries/routing.ts';
 import { useUi } from '../store/ui.ts';
 
 /** Cadrage de chaque territoire, du plus proche de la métropole au plus lointain. */
@@ -17,18 +20,37 @@ const VIEWS = [
   { name: 'Terres australes', lat: -47, lng: 63, zoom: 3 },
 ] as const;
 
+/** Au-delà, la carte ne montre plus un territoire français en particulier. */
+const NEARBY = 1_800_000;
+
 export function OverseasBar() {
-  const flyTo = useUi((state) => state.flyTo);
+  const { flyTo, center } = useUi();
   const ready = useAtlas((state) => state.status === 'ready');
+  const bar = useRef<HTMLElement>(null);
+
+  const active = useMemo(() => {
+    const [nearest] = VIEWS.map((view) => ({ name: view.name, away: distance([view.lng, view.lat], [center.lng, center.lat]) })).sort((a, b) => a.away - b.away);
+    return nearest && nearest.away < NEARBY ? nearest.name : null;
+  }, [center]);
+
+  useEffect(() => {
+    const chip = bar.current?.querySelector<HTMLElement>('[aria-current]');
+    if (chip && bar.current) bar.current.scrollTo({ left: chip.offsetLeft - 12, behavior: 'smooth' });
+  }, [active]);
+
   if (!ready) return null;
   return (
-    <nav aria-label="Territoires" className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-1 [scrollbar-width:none]">
+    <nav ref={bar} aria-label="Territoires" className="relative -mx-3 flex gap-1.5 overflow-x-auto px-3 pb-1 [scrollbar-width:none]">
       {VIEWS.map((view) => (
         <button
           key={view.name}
           type="button"
+          aria-current={view.name === active ? 'location' : undefined}
           onClick={() => flyTo(view)}
-          className="min-h-9 shrink-0 rounded-full border border-ink/20 bg-paper/95 px-3 text-[13px] shadow-sm hover:bg-paper focus-visible:outline-2 focus-visible:outline-ochre"
+          className={cn(
+            'min-h-9 shrink-0 rounded-full border border-ink/20 bg-paper/95 px-3 text-[13px] shadow-sm transition-colors hover:bg-paper focus-visible:outline-2 focus-visible:outline-ochre',
+            view.name === active && 'border-ink bg-ink text-paper hover:bg-ink',
+          )}
         >
           {view.name}
         </button>

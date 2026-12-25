@@ -28,13 +28,15 @@ interface WikidataSite {
   lat: number | null;
   lng: number | null;
   sitelinks: number;
+  illustrated: boolean;
 }
 
 /** Éléments Wikidata portant un numéro UNESCO : ils donnent les photos et les coordonnées manquantes. */
 async function wikidataSites(): Promise<Map<string, WikidataSite[]>> {
   const rows = await sparql(
-    `SELECT ?item ?unesco ?nom ?liens ?lat ?lng WHERE {
+    `SELECT DISTINCT ?item ?unesco ?nom ?liens ?lat ?lng ?illustre WHERE {
       ?item wdt:P757 ?unesco ; wdt:P17 wd:Q142 ; wikibase:sitelinks ?liens .
+      BIND(EXISTS { ?item wdt:P18 ?photo } AS ?illustre)
       OPTIONAL { ?item rdfs:label ?nom . FILTER(LANG(?nom) = "fr") }
       OPTIONAL { ?item wdt:P625 ?coord .
                  BIND(geof:latitude(?coord) AS ?lat) BIND(geof:longitude(?coord) AS ?lng) }
@@ -42,24 +44,26 @@ async function wikidataSites(): Promise<Map<string, WikidataSite[]>> {
     'unesco',
   );
   const sites = rows.map((row) => ({
-    unesco: row.unesco ?? '',
+    // « 600bis » ou « 228rev » : même bien, étendu ou révisé. « 1321-003 » n'en est qu'un élément.
+    unesco: (row.unesco ?? '').replace(/(bis|ter|quater|rev)+$/i, ''),
     id: entityId(row.item),
     name: row.nom ?? '',
     lat: parseNumber(row.lat),
     lng: parseNumber(row.lng),
     sitelinks: Number(row.liens),
+    illustrated: row.illustre === 'true',
   }));
   return Map.groupBy(sites, (site) => site.unesco);
 }
 
-/** Plusieurs éléments peuvent partager un numéro : on préfère le même nom, puis le plus traduit. */
+/** Plusieurs éléments peuvent partager un numéro : on préfère celui qui a une photo, puis le même nom, puis le plus traduit. */
 function bestMatch(name: string, candidates: WikidataSite[]): WikidataSite | undefined {
   const words = new Set(normalizeName(name).split(' '));
   const score = (site: WikidataSite): number => {
     const other = normalizeName(site.name).split(' ');
     return other.filter((word) => words.has(word)).length / Math.max(words.size, other.length);
   };
-  return candidates.toSorted((a, b) => score(b) - score(a) || b.sitelinks - a.sitelinks)[0];
+  return candidates.toSorted((a, b) => Number(b.illustrated) - Number(a.illustrated) || score(b) - score(a) || b.sitelinks - a.sitelinks)[0];
 }
 
 const log = new ImportLog('unesco');

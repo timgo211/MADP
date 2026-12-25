@@ -86,6 +86,20 @@ function regions(kind: 'region_current' | 'region_legacy', names: Record<string,
   };
 }
 
+/** Tout sauf la France : cache les pays voisins du fond de carte. */
+function outside(): Areas {
+  const [west, east, north] = [-180, 180, 85];
+  const territories = [merge(light, shapes), ...collectivities.features.map(({ geometry }) => geometry)];
+  const coasts = territories.flatMap((geometry) =>
+    (geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates).map(([outer = []]) => outer),
+  );
+  const world = [[west, -north], [east, -north], [east, north], [west, north], [west, -north]];
+  return {
+    type: 'FeatureCollection',
+    features: [{ type: 'Feature', geometry: { type: 'Polygon', coordinates: [world, ...coasts] }, properties: { code: 'outside', name: '' } }],
+  };
+}
+
 const display: Areas = {
   type: 'FeatureCollection',
   features: [...(feature(light, light.objects.areas) as Areas).features, ...collectivities.features],
@@ -105,5 +119,6 @@ async function write(file: string, areas: Areas): Promise<void> {
 await mkdir(GEO_DIR, { recursive: true });
 await write('departments-full.geojson', departments);
 await write('departments.geojson', display);
+await write('outside.geojson', outside());
 await write('regions-current.geojson', regions('region_current', CURRENT_REGIONS));
 await write('regions-legacy.geojson', regions('region_legacy', legacyNames));

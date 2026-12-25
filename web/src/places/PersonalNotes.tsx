@@ -14,7 +14,7 @@ export function PersonalNotes({ placeId }: { placeId: string }) {
   const { update, failed } = useFlags();
 
   return (
-    <section aria-label="Mes notes" className="space-y-4">
+    <section aria-label="Mon suivi" className="space-y-4">
       <div className="grid grid-cols-2 gap-2">
         {STATUSES.map(({ value, label, Icon }) => {
           const active = flag.status === value;
@@ -27,8 +27,8 @@ export function PersonalNotes({ placeId }: { placeId: string }) {
         })}
       </div>
       <div className="flex items-center justify-between">
-        <span className="text-sm text-ink/70">Mon avis</span>
-        <div role="group" aria-label="Mon avis" className="-mr-2 flex">
+        <span className="text-sm text-ink/70">Ma note</span>
+        <div role="group" aria-label="Ma note" className="-mr-2 flex">
           {[1, 2, 3, 4, 5].map((value) => (
             <button
               key={value}
@@ -43,14 +43,14 @@ export function PersonalNotes({ placeId }: { placeId: string }) {
           ))}
         </div>
       </div>
-      <NoteField key={placeId} placeId={placeId} saved={flag.note} />
+      <ReviewField key={placeId} placeId={placeId} saved={flag.note} />
       {failed && <p role="alert" className="text-sm text-[#9C3F2E]">Ce navigateur refuse d'enregistrer tes notes. Elles seront perdues à la fermeture.</p>}
     </section>
   );
 }
 
-/** Enregistre la note une demi-seconde après la dernière frappe, et à la fermeture de la fiche. */
-function NoteField({ placeId, saved }: { placeId: string; saved: string }) {
+/** Enregistre l'avis une demi-seconde après la dernière frappe, et à la fermeture de la fiche. */
+function ReviewField({ placeId, saved }: { placeId: string; saved: string }) {
   const id = useId();
   const update = useFlags((state) => state.update);
   const [draft, setDraft] = useState<string | null>(null);
@@ -75,7 +75,7 @@ function NoteField({ placeId, saved }: { placeId: string; saved: string }) {
 
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="text-sm text-ink/70">Ma note</label>
+      <label htmlFor={id} className="text-sm text-ink/70">Mon avis</label>
       <textarea
         id={id}
         rows={3}

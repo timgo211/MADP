@@ -121,7 +121,6 @@ export function combine(members: readonly LocatedPlace[], details: ReadonlyMap<s
   const local = pickLocalName(detail?.local_names ?? [], main.dept);
 
   const categories = new Set<CategoryCode>(sorted.flatMap((place) => place.categories));
-  if (local && local.origin !== 'libelle') categories.add('patois_local');
   const list = [...categories].sort();
 
   return {

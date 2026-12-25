@@ -13,5 +13,5 @@ export const fetchPlaces = (): Promise<PlaceSummary[]> => get('/places');
 export const fetchPlace = (id: string): Promise<Place> => get(`/places/${encodeURIComponent(id)}`);
 export const fetchRegions = (): Promise<Region[]> => get('/regions');
 export const fetchDepartments = (): Promise<Department[]> => get('/departments');
-export const geoUrl = (layer: 'departments' | 'regions-current' | 'regions-legacy'): string =>
+export const geoUrl = (layer: 'departments' | 'regions-current' | 'regions-legacy' | 'outside'): string =>
   new URL(`${API_URL}/geo/${layer}.geojson`, window.location.href).href;

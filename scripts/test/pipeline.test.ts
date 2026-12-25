@@ -68,11 +68,11 @@ describe('noms régionaux', () => {
     expect(pickLocalName(names, '64')?.name).toBe('Lerroak');
     expect(pickLocalName(names, '75')).toBeNull();
   });
-  it("n'ajoute patois_local que pour un vrai nom, pas un libellé traduit", () => {
+  it('préfère le nom natif au libellé traduit', () => {
     const [label] = merge([place({})], new Map([['Q1', detail({ local_names: names })]]));
     expect(label).toMatchObject({ name_local: 'Karnag', categories: ['legende_mythe'] });
-    const native = detail({ local_names: [{ name: 'Karnag', lang: 'br', origin: 'natif' }] });
-    expect(merge([place({})], new Map([['Q1', native]]))[0]?.categories).toContain('patois_local');
+    const native = detail({ local_names: [...names, { name: 'Karnag-Enez', lang: 'br', origin: 'natif' }] });
+    expect(merge([place({})], new Map([['Q1', native]]))[0]?.name_local).toBe('Karnag-Enez');
   });
 });
 

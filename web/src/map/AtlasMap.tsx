@@ -1,5 +1,5 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
-import type { PlaceSummary } from '@atlas/shared';
+import { CATEGORIES, type PlaceSummary } from '@atlas/shared';
 import { AttributionControl, LngLatBounds, Map as MapLibreMap, Marker, setWorkerUrl, type GeoJSONSource, type MapGeoJSONFeature } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -13,7 +13,7 @@ import { DEPARTMENT_MAX_ZOOM, mapStyle, PLACES_SOURCE, REGION_MAX_ZOOM, ROUTE_SO
 
 setWorkerUrl(workerUrl);
 
-const FRANCE: [number, number, number, number] = [-5.3, 41.2, 9.7, 51.2];
+const FRANCE: [number, number, number, number] = [-5.1, 41.35, 9.55, 51.1];
 /** Largeur de la fiche sur ordinateur : le lieu choisi est recentré dans la partie visible. */
 export const PANEL_WIDTH = 400;
 
@@ -30,14 +30,17 @@ const toFeatures = (places: readonly PlaceSummary[]) => ({
   })),
 });
 
-function bubbleElement({ name, count, level }: Bubble, onClick: () => void): HTMLElement {
+function bubbleElement({ name, count }: Bubble, onClick: () => void): HTMLElement {
   const button = document.createElement('button');
-  const size = Math.round((level === 'region' ? 30 : 26) + Math.min(Math.sqrt(count), 26) * 0.75);
+  const size = Math.round(26 + Math.min(Math.sqrt(count), 32) * 0.42);
   button.className = 'atlas-bubble';
   button.style.width = button.style.height = `${size}px`;
   button.textContent = count.toLocaleString('fr');
   button.setAttribute('aria-label', `${name} : ${count} lieux`);
-  button.title = name;
+  const label = document.createElement('span');
+  label.className = 'atlas-bubble-label';
+  label.textContent = name;
+  button.append(label);
   button.addEventListener('click', (event) => {
     event.stopPropagation();
     onClick();
@@ -52,13 +55,13 @@ export function AtlasMap() {
   const isDesktop = useIsDesktop();
 
   const { places, regions, departments } = useAtlas();
-  const { categories, scheme, region, dept } = useFilters();
-  const { selectedId, select, target, frame, flyTo } = useUi();
+  const { categories, scheme, region, dept, localName } = useFilters();
+  const { selectedId, select, target, frame, flyTo, setCenter } = useUi();
   const itinerary = useItineraries(({ itineraries, currentId }) => (currentId ? itineraries[currentId] : undefined));
 
   const visible = useMemo(
-    () => places.filter((place) => matches(place, { categories, scheme, region, dept })),
-    [places, categories, scheme, region, dept],
+    () => places.filter((place) => matches(place, { categories, scheme, region, dept, localName })),
+    [places, categories, scheme, region, dept, localName],
   );
 
   useEffect(() => {
@@ -68,7 +71,7 @@ export function AtlasMap() {
       style: mapStyle,
       bounds: FRANCE,
       // En bas, la place des boutons.
-      fitBoundsOptions: { padding: { top: 12, right: 12, bottom: 112, left: 12 } },
+      fitBoundsOptions: { padding: { top: 8, right: 18, bottom: 104, left: 4 } },
       minZoom: 1.5,
       attributionControl: false,
       dragRotate: false,
@@ -78,6 +81,7 @@ export function AtlasMap() {
     instance.addControl(new AttributionControl({ compact: true }), 'top-left');
     const updateLevel = () => setLevel(levelAt(instance.getZoom()));
     instance.on('zoom', updateLevel);
+    instance.on('moveend', () => setCenter(instance.getCenter()));
     instance.once('style.load', () => {
       updateLevel();
       setMap(instance);
@@ -86,7 +90,7 @@ export function AtlasMap() {
       setMap(null);
       instance.remove();
     };
-  }, []);
+  }, [setCenter]);
 
   // Clics sur les pins et les amas.
   useEffect(() => {
@@ -171,7 +175,7 @@ export function AtlasMap() {
     if (!map || !place) return;
     const element = document.createElement('div');
     element.className = 'atlas-selected';
-    element.dataset.category = place.category;
+    element.style.background = CATEGORIES[place.category].color;
     const marker = new Marker({ element }).setLngLat([place.lng, place.lat]).addTo(map);
     const height = map.getContainer().clientHeight;
     map.easeTo({

@@ -16,6 +16,9 @@ interface UiState {
   target: (Camera & { key: number }) | null;
   /** Points à faire tenir à l'écran. */
   frame: { points: [lng: number, lat: number][]; key: number } | null;
+  /** Centre de la carte, pour savoir quel territoire est affiché. */
+  center: { lat: number; lng: number };
+  setCenter: (center: { lat: number; lng: number }) => void;
   setTab: (tab: Tab) => void;
   select: (id: string | null) => void;
   setFiltersOpen: (open: boolean) => void;
@@ -31,6 +34,8 @@ export const useUi = create<UiState>((set) => ({
   searchOpen: false,
   target: null,
   frame: null,
+  center: { lat: 46.6, lng: 2.4 },
+  setCenter: ({ lat, lng }) => set({ center: { lat, lng } }),
   setTab: (tab) => set({ tab }),
   select: (selectedId) => set({ selectedId }),
   setFiltersOpen: (filtersOpen) => set({ filtersOpen }),

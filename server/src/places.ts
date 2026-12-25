@@ -6,6 +6,8 @@ export interface PlaceFilter {
   categories?: readonly CategoryCode[] | undefined;
   region?: string | undefined;
   dept?: string | undefined;
+  /** Vrai : seulement les lieux ayant un nom en langue régionale. */
+  localName?: boolean | undefined;
 }
 
 type SummaryRow = Omit<PlaceSummary, 'categories'> & { categories: string };
@@ -13,7 +15,7 @@ type PlaceRow = SummaryRow & Omit<Place, keyof PlaceSummary | 'images' | 'source
 
 const CATEGORIES = `(SELECT group_concat(category) FROM (
   SELECT category FROM place_categories WHERE place_id = p.id ORDER BY category)) AS categories`;
-const SUMMARY = `p.id, p.name, p.category, ${CATEGORIES}, p.lat, p.lng, p.dept, p.region_current, p.region_legacy`;
+const SUMMARY = `p.id, p.name, p.category, ${CATEGORIES}, p.lat, p.lng, p.dept, p.region_current, p.region_legacy, p.name_local`;
 
 const splitCategories = (value: string): CategoryCode[] => value.split(',') as CategoryCode[];
 
@@ -41,6 +43,7 @@ export function listPlaces(db: Db, filter: PlaceFilter): PlaceSummary[] {
     where.push('p.dept = ?');
     params.push(filter.dept);
   }
+  if (filter.localName) where.push('p.name_local IS NOT NULL');
   const rows = db
     .prepare(`SELECT ${SUMMARY} FROM places p ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY p.id`)
     .all(...params) as SummaryRow[];
@@ -50,7 +53,7 @@ export function listPlaces(db: Db, filter: PlaceFilter): PlaceSummary[] {
 export function getPlace(db: Db, id: string): Place | null {
   const row = db
     .prepare(
-      `SELECT ${SUMMARY}, p.name_local, p.name_local_lang, p.description, p.source, p.source_id, p.wikidata_id,
+      `SELECT ${SUMMARY}, p.name_local_lang, p.description, p.source, p.source_id, p.wikidata_id,
         p.images, p.url_official, p.url_wikipedia, p.unesco_year FROM places p WHERE p.id = ?`,
     )
     .get(id) as PlaceRow | undefined;

@@ -21,10 +21,11 @@ export interface PlaceSummary {
   dept: string;
   region_current: string;
   region_legacy: string;
+  /** Nom en langue régionale, s'il est connu. */
+  name_local: string | null;
 }
 
 export interface Place extends PlaceSummary {
-  name_local: string | null;
   name_local_lang: string | null;
   description: string | null;
   source: string;

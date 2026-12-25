@@ -21,6 +21,8 @@ interface FlagsState {
   failed: boolean;
   load: () => Promise<void>;
   update: (placeId: string, patch: FlagPatch) => Promise<void>;
+  /** Écrit des annotations venues d'une sauvegarde, avec leur date d'origine. */
+  restore: (flags: readonly Flag[]) => Promise<void>;
 }
 
 export const emptyFlag = (place_id: string): Flag => ({ place_id, status: null, is_favorite: false, rating: null, note: '', updated_at: '' });
@@ -39,6 +41,11 @@ export const useFlags = create<FlagsState>((set, get) => ({
       console.error(error);
       set({ failed: true });
     }
+  },
+  restore: async (incoming) => {
+    const transaction = (await localDb()).transaction('flags', 'readwrite');
+    await Promise.all([...incoming.map((flag) => transaction.store.put(flag)), transaction.done]);
+    set(({ flags }) => ({ flags: { ...flags, ...Object.fromEntries(incoming.map((flag) => [flag.place_id, flag])) } }));
   },
   update: async (placeId, patch) => {
     const flag: Flag = { ...(get().flags[placeId] ?? emptyFlag(placeId)), ...patch, updated_at: new Date().toISOString() };

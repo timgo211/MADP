@@ -1,5 +1,5 @@
 import { CATEGORIES, type CategoryCode, type PlaceImage } from '@atlas/shared';
-import { ChevronDown, ExternalLink, Heart, ImageOff, X } from 'lucide-react';
+import { Castle, ChevronDown, ExternalLink, Heart, ImageOff, X } from 'lucide-react';
 import { useState } from 'react';
 import { ItineraryButton } from '../itineraries/ItineraryButton.tsx';
 import { cn } from '../lib/cn.ts';
@@ -95,9 +95,10 @@ export function PlacePanel({ id }: { id: string }) {
 
 /** Même place que la photo, en plus bas : une absence assumée, pas une image cassée. */
 function NoPhoto({ category, text }: { category: CategoryCode; text: string }) {
+  const Icon = category === 'chateau' ? Castle : ImageOff;
   return (
     <div className="flex h-24 items-center justify-center gap-2 border-b border-ink/10 text-[13px] text-ink/60" style={{ background: `color-mix(in srgb, ${CATEGORIES[category].color} 14%, var(--color-paper))` }}>
-      <ImageOff aria-hidden className="size-4" />
+      <Icon aria-hidden className={category === 'chateau' ? 'size-7' : 'size-4'} style={category === 'chateau' ? { color: CATEGORIES.chateau.color } : undefined} strokeWidth={1.5} />
       {text}
     </div>
   );

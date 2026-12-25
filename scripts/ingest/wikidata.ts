@@ -22,6 +22,7 @@ import { classifyOverseas, type OverseasTypes } from '../lib/overseas.ts';
 import { chunk, entityId, sparql, sparqlBatches, type Row } from '../lib/sparql.ts';
 import { capitalize, parseNumber, safeUrl } from '../lib/text.ts';
 import {
+  castlesAmongQuery,
   categoryQuery,
   detailsQuery,
   famousMonumentsQuery,
@@ -29,6 +30,7 @@ import {
   labelsQuery,
   NATIONAL_PROTECTIONS,
   localNamesQuery,
+  merimeeItemsQuery,
   merimeeQuery,
   OVERSEAS_TYPES,
   overseasMerimeeQuery,
@@ -45,6 +47,7 @@ const DETAILED_SOURCES = ['unesco', 'plus_beaux_villages', 'petites_cites', 'art
 const MERIMEE_TARGET = 3000;
 const SUBCLASS_BATCH = 60;
 const ITEM_BATCH = 200;
+const CASTLE_BATCH = 400;
 const CATEGORY_PAGE_LIMIT = 500;
 const RESTAURANT = 'Q11707';
 const RESTAURANT_LIMIT = 1500;
@@ -142,7 +145,10 @@ async function collectOverseas(): Promise<void> {
 async function collectFamousMonuments(selection: readonly MerimeeSelection[]): Promise<void> {
   const selected = new Set(selection.map((row) => row.wikidata_id));
   const rows = (await sparql(famousMonumentsQuery, 'monuments-celebres')).filter((row) => !selected.has(entityId(row.item)));
-  console.log(`[wikidata] monuments célèbres hors sélection Mérimée : ${collect(rows, 'monument_historique')}`);
+  const castles = new Set((await sparql(castlesAmongQuery(rows.map((row) => entityId(row.item)).sort()), 'chateaux-celebres')).map((row) => entityId(row.item)));
+  const isCastle = (row: Row): boolean => castles.has(entityId(row.item));
+  const counts = [collect(rows.filter(isCastle), 'chateau'), collect(rows.filter((row) => !isCastle(row)), 'monument_historique')];
+  console.log(`[wikidata] monuments célèbres hors sélection Mérimée : ${counts[0]} châteaux, ${counts[1]} autres`);
 }
 
 /** Requête 6 : les monuments les plus traduits d'abord. */
@@ -171,7 +177,22 @@ async function selectMerimee(): Promise<MerimeeSelection[]> {
       return { merimee_id: source_id, wikidata_id: item ? entityId(item.item) : null, sitelinks: Number(item?.liens ?? 0) };
     });
   console.log(`[wikidata] Mérimée outre-mer : ${overseas.length} notices ajoutées, dont ${overseas.filter((row) => row.wikidata_id).length} connues de Wikidata`);
-  return [...selection, ...overseas];
+
+  // Châteaux et manoirs : on garde aussi toutes les notices, au-delà du plafond et même sans article.
+  for (const row of overseas) taken.add(row.merimee_id);
+  const missing = all.filter((place) => place.categories.includes('chateau') && !taken.has(place.source_id)).map((place) => place.source_id);
+  const castleItems = new Map<string, { id: string; sitelinks: number }>();
+  for (const row of await sparqlBatches(missing, CASTLE_BATCH, merimeeItemsQuery, 'chateaux')) {
+    const item = { id: entityId(row.item), sitelinks: Number(row.liens) };
+    const best = castleItems.get(row.merimee ?? '');
+    if (!best || item.sitelinks > best.sitelinks || (item.sitelinks === best.sitelinks && item.id < best.id)) castleItems.set(row.merimee ?? '', item);
+  }
+  const castles = missing.map((merimee_id) => {
+    const item = castleItems.get(merimee_id);
+    return { merimee_id, wikidata_id: item?.id ?? null, sitelinks: item?.sitelinks ?? 0 };
+  });
+  console.log(`[wikidata] châteaux : ${castles.length} notices ajoutées, dont ${castleItems.size} connues de Wikidata`);
+  return [...selection, ...overseas, ...castles];
 }
 
 /** Requêtes 5 et 7. `files` associe à chaque lieu le nom de sa photo. */

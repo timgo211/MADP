@@ -225,6 +225,12 @@ export const overseasMerimeeQuery = `SELECT ?item ?merimee ?liens WHERE {
   FILTER(REGEX(?merimee, "^PA(97|00105|00135)"))
 }`;
 
+/** 6 ter. Éléments portant l'un de ces numéros Mérimée, avec ou sans article. */
+export const merimeeItemsQuery = (references: readonly string[]): string => `SELECT ?item ?merimee ?liens WHERE {
+  VALUES ?merimee { ${quoted(references)} }
+  ?item wdt:P380 ?merimee ; wikibase:sitelinks ?liens .
+}`;
+
 /** 7. Contenu des fiches. */
 export const detailsQuery = (ids: readonly string[]): string => `SELECT ?item ?nom ?description ?image ?site ?article ?lat ?lng WHERE {
   VALUES ?item { ${values(ids)} }
@@ -244,6 +250,13 @@ export const famousMonumentsQuery = `SELECT DISTINCT ?item ?lat ?lng ?liens WHER
   FILTER(?liens >= 5)
   ${FRENCH_ARTICLE}
   ${COORDINATES}
+}`;
+
+/** 8 bis. Parmi eux, les châteaux et châteaux forts. */
+export const castlesAmongQuery = (ids: readonly string[]): string => `SELECT DISTINCT ?item WHERE {
+  VALUES ?item { ${values(ids)} }
+  VALUES ?type { wd:Q751876 wd:Q23413 }
+  ?item wdt:P31/wdt:P279* ?type .
 }`;
 
 export const NATIONAL_PROTECTIONS: Readonly<Record<string, string>> = {
@@ -290,9 +303,11 @@ export function usedIds(): string[] {
     localNamesQuery(['Q142']),
     merimeeQuery,
     famousMonumentsQuery,
+    castlesAmongQuery(['Q142']),
     ...Object.values(OVERSEAS_TYPES).flatMap((types) => Object.keys(types).map(subclassesQuery)),
     overseasQuery([0, 0, 0, 0]),
     overseasMerimeeQuery,
+    merimeeItemsQuery([]),
     detailsQuery(['Q142']),
   ].join('\n');
   return [...new Set([...queries.matchAll(/\bwdt?:([PQ]\d+)/g)].map((match) => match[1] ?? ''))].sort();

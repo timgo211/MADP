@@ -50,7 +50,7 @@ describe('GET /places', () => {
   it("accepte une zone qui franchit l'antiméridien", async () => {
     expect(await ids('/places?bbox=160,-30,-140,0')).toEqual(['b']);
   });
-  it.each(['bbox=1,2,3', 'bbox=a,b,c,d', 'bbox=0,49,1,47', 'categories=chateau'])('refuse %s', async (query) => {
+  it.each(['bbox=1,2,3', 'bbox=a,b,c,d', 'bbox=0,49,1,47', 'categories=cathedrale'])('refuse %s', async (query) => {
     expect((await app.request(`/places?${query}`)).status).toBe(400);
   });
 });

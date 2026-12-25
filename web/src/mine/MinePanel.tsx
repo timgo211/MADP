@@ -7,6 +7,7 @@ import { useAtlas } from '../store/atlas.ts';
 import { useFlags, type Flag } from '../store/flags.ts';
 import { useUi } from '../store/ui.ts';
 import { BackupSection } from './BackupSection.tsx';
+import { SourcesPage } from './SourcesPage.tsx';
 import { byCategory, byRegion, formatShare, progressBy, type Progress } from './stats.ts';
 
 const LISTS = {
@@ -20,6 +21,8 @@ const VIEWS: readonly View[] = ['favorites', 'to_visit', 'visited', 'stats'];
 
 export function MinePanel() {
   const [view, setView] = useState<View>('favorites');
+  const [sources, setSources] = useState<'unseen' | 'open' | 'closed'>('unseen');
+  if (sources === 'open') return <SourcesPage onBack={() => setSources('closed')} />;
   return (
     <div className="space-y-4 px-5 py-5">
       <h2 className="font-serif text-2xl">Mes Pépites</h2>
@@ -38,6 +41,14 @@ export function MinePanel() {
       </div>
       {view === 'stats' ? <Stats /> : <PlaceList view={view} />}
       <BackupSection />
+      <button
+        type="button"
+        autoFocus={sources === 'closed'}
+        onClick={() => setSources('open')}
+        className="min-h-11 text-sm text-ink/70 underline decoration-ochre underline-offset-3 focus-visible:outline-2 focus-visible:outline-ochre"
+      >
+        Sources et licences
+      </button>
     </div>
   );
 }

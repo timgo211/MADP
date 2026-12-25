@@ -15,7 +15,7 @@ import { usePlace } from './usePlace.ts';
 /** Textes sous licence à créditer. Les autres sources sont citées en bas de la fiche. */
 const TEXT_CREDITS: Readonly<Record<string, { label: string; url: string }>> = {
   wikipedia: { label: 'Texte de Wikipédia, CC BY-SA 4.0', url: 'https://creativecommons.org/licenses/by-sa/4.0/deed.fr' },
-  unesco: { label: 'Texte © UNESCO, CC BY-SA 3.0 IGO', url: 'https://creativecommons.org/licenses/by-sa/3.0/igo/deed.fr' },
+  unesco: { label: 'Texte : UNESCO, CC BY-SA 3.0 IGO', url: 'https://creativecommons.org/licenses/by-sa/3.0/igo/deed.fr' },
 };
 const LONG_DESCRIPTION = 320;
 
@@ -43,6 +43,7 @@ export function PlacePanel({ id }: { id: string }) {
           <div className="min-w-0 flex-1">
             <h2 className="font-serif text-2xl leading-tight text-balance">{summary.name}</h2>
             {place?.name_local && <p lang={place.name_local_lang ?? undefined} className="mt-1 font-serif text-lg text-ink/70 italic">{place.name_local}</p>}
+            {summary?.alias && <p className="mt-1 text-sm text-ink/70">{summary.alias}</p>}
             <p className="mt-1.5 text-sm text-ink/70">{area}</p>
           </div>
           <Button variant="ghost" size="icon" aria-pressed={favorite} aria-label={favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'} onClick={() => void update(id, { is_favorite: !favorite })}>

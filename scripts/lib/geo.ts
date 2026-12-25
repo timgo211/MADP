@@ -52,9 +52,16 @@ function ringDistance([x = 0, y = 0]: Position, ring: Position[]): number {
 /** Trouve le département ou la collectivité d'un point, hors ligne. */
 export class DepartmentResolver {
   private readonly areas: Area[];
+  private readonly saintMartin: Area[];
 
-  constructor(departments: Areas) {
-    this.areas = departments.features.map((feature) => {
+  /** `saintMartin` : les deux moitiés de l'île, française (978) et néerlandaise. */
+  constructor(departments: Areas, saintMartin: Areas) {
+    this.areas = DepartmentResolver.index(departments);
+    this.saintMartin = DepartmentResolver.index(saintMartin);
+  }
+
+  private static index(areas: Areas): Area[] {
+    return areas.features.map((feature) => {
       const polygons = polygonsOf(feature);
       const points = polygons.flatMap((polygon) => polygon[0] ?? []);
       const bbox: Area['bbox'] = [Infinity, Infinity, -Infinity, -Infinity];
@@ -69,19 +76,30 @@ export class DepartmentResolver {
   }
 
   static async load(): Promise<DepartmentResolver> {
-    const path = join(GEO_DIR, 'departments-full.geojson');
-    if (!existsSync(path)) throw new Error('Contours absents : lance « npm run ingest:geo »');
-    return new DepartmentResolver(JSON.parse(await readFile(path, 'utf8')) as Areas);
+    const [departments, saintMartin] = await Promise.all(
+      ['departments-full.geojson', 'saint-martin.geojson'].map(async (file) => {
+        const path = join(GEO_DIR, file);
+        if (!existsSync(path)) throw new Error('Contours absents : lance « npm run ingest:geo »');
+        return JSON.parse(await readFile(path, 'utf8')) as Areas;
+      }),
+    );
+    if (!departments || !saintMartin) throw new Error('Contours absents');
+    return new DepartmentResolver(departments, saintMartin);
   }
 
   resolve(lat: number, lng: number): string | null {
     // L'outre-mer d'abord : les collectivités n'ont pas de contour IGN.
     const collectivity = collectivityAt(lat, lng);
-    if (collectivity) return collectivity;
+    // Le rectangle de Saint-Martin couvre toute l'île, or sa moitié sud est néerlandaise.
+    if (collectivity === '978') return DepartmentResolver.nearest(this.saintMartin, lat, lng) === '978' ? '978' : null;
+    return collectivity ?? DepartmentResolver.nearest(this.areas, lat, lng);
+  }
 
+  /** Contour contenant le point, sinon le plus proche à moins de 10 km. */
+  private static nearest(areas: readonly Area[], lat: number, lng: number): string | null {
     const point: Position = [lng, lat];
     const margin = COAST_TOLERANCE_KM / 60;
-    const candidates = this.areas.filter(
+    const candidates = areas.filter(
       ({ bbox: [w, s, e, n] }) => lng >= w - margin && lng <= e + margin && lat >= s - margin && lat <= n + margin,
     );
     for (const { code, polygons } of candidates) {

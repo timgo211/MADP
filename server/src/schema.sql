@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS places (
   name            TEXT NOT NULL,
   name_local      TEXT,
   name_local_lang TEXT,
+  alias           TEXT,
   description     TEXT,
   description_source TEXT,
   category        TEXT NOT NULL REFERENCES categories(code),

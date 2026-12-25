@@ -154,6 +154,7 @@ export function combine(
     name: (['merimee', 'museofile'].includes(main.source) ? detail?.name : null) ?? (main.source === 'merimee' ? precise(main) : main.name),
     name_local: local?.name ?? null,
     name_local_lang: local?.lang ?? null,
+    alias: main.alias ?? null,
     ...describe(sorted, detail, wikidataId ? extracts.get(wikidataId) : undefined),
     category: mainCategory(list),
     categories: list,

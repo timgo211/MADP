@@ -87,6 +87,15 @@ const collectivities: Areas = {
   }),
 };
 
+/** Les deux moitiés de l'île, pour écarter les lieux du côté néerlandais. */
+const saintMartin: Areas = {
+  type: 'FeatureCollection',
+  features: world.features.flatMap(({ geometry, properties }) => {
+    const side = { MAF: { code: '978', name: 'Saint-Martin' }, SXM: { code: 'SXM', name: 'Sint Maarten' } }[properties.GU_A3 ?? ''];
+    return side ? [{ type: 'Feature' as const, geometry, properties: side }] : [];
+  }),
+};
+
 const all: Areas = { type: 'FeatureCollection', features: [...departments.features, ...collectivities.features] };
 const found = all.features.map((area) => area.properties.code).sort();
 if (found.join() !== DEPARTMENT_CODES.join()) {
@@ -149,6 +158,7 @@ async function write(file: string, areas: Areas): Promise<void> {
 await mkdir(GEO_DIR, { recursive: true });
 await write('departments-full.geojson', departments);
 await write('departments.geojson', display);
+await write('saint-martin.geojson', saintMartin);
 await write('outside.geojson', outside());
 await write('regions-current.geojson', regions('region_current', CURRENT_REGIONS));
 await write('regions-legacy.geojson', regions('region_legacy', legacyNames));

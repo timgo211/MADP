@@ -23,6 +23,8 @@ export interface PlaceSummary {
   region_legacy: string;
   /** Nom en langue régionale, s'il est connu. */
   name_local: string | null;
+  /** Autre nom français, plus proche du nom officiel que celui affiché. */
+  alias: string | null;
 }
 
 export interface Place extends PlaceSummary {

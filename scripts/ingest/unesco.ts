@@ -57,6 +57,18 @@ async function wikidataSites(): Promise<Map<string, WikidataSite[]>> {
   return Map.groupBy(sites, (site) => site.number.replace(/-.*$/, ''));
 }
 
+/** Autres noms français des éléments, par identifiant. */
+async function wikidataAliases(): Promise<Map<string, string[]>> {
+  const rows = await sparql(
+    `SELECT DISTINCT ?item ?alias WHERE {
+      ?item wdt:P757 ?unesco ; wdt:P17 wd:Q142 ; skos:altLabel ?alias . FILTER(LANG(?alias) = "fr")
+    }`,
+    'unesco-alias',
+  );
+  const groups = Map.groupBy(rows, (row) => entityId(row.item));
+  return new Map([...groups].map(([id, list]) => [id, list.map((row) => row.alias ?? '').sort()]));
+}
+
 type Position = Pick<WikidataSite, 'lat' | 'lng'>;
 
 /** Élément français le plus connu d'un bien en série. */
@@ -91,6 +103,7 @@ const parser = new XMLParser({ parseTagValue: false, processEntities: false, isA
 const { query } = parser.parse(xml) as { query: { row: UnescoRow[] } };
 const french = query.row.filter((row) => row.iso_code.split(',').includes('fr'));
 const wikidata = await wikidataSites();
+const aliases = await wikidataAliases();
 const resolver = await DepartmentResolver.load();
 const inFrance = ({ lat, lng }: Position): boolean => lat !== null && lng !== null && resolver.resolve(lat, lng) !== null;
 
@@ -110,6 +123,10 @@ for (const row of french) {
     continue;
   }
   const name = capitalize(site.name);
+  // « Port de la Lune » se cherche plutôt à « Bordeaux, port de la Lune ».
+  const [alias] = (aliases.get(site.id) ?? [])
+    .filter((other) => likeness(officialName, other) > Math.max(likeness(officialName, name), 0.5))
+    .toSorted((a, b) => likeness(officialName, b) - likeness(officialName, a) || b.length - a.length);
   const illustrated = whole.find((item) => item.illustrated) ?? site;
   // Le centre d'un bien transnational tombe parfois hors de France : on prend alors son premier élément français.
   const elements = items.filter((item) => item.number !== row.id_number).toSorted((a, b) => a.number.localeCompare(b.number, 'fr', { numeric: true }));
@@ -122,6 +139,7 @@ for (const row of french) {
     source: 'unesco',
     source_id: row.id_number,
     name,
+    ...(alias && { alias: capitalize(alias) }),
     description: htmlToText(decodeEntities(row.short_description)) || null,
     categories: ['unesco'],
     lat,

@@ -44,7 +44,7 @@ export interface StoreResult {
 }
 
 const COLUMNS = [
-  'name', 'name_local', 'name_local_lang', 'description', 'description_source', 'category', 'lat', 'lng', 'dept', 'region_current', 'region_legacy',
+  'name', 'name_local', 'name_local_lang', 'alias', 'description', 'description_source', 'category', 'lat', 'lng', 'dept', 'region_current', 'region_legacy',
   'source', 'source_id', 'wikidata_id', 'images', 'url_official', 'url_wikipedia', 'unesco_year',
 ] as const;
 type PlaceRow = Record<(typeof COLUMNS)[number], string | number | null>;

@@ -15,7 +15,7 @@ type PlaceRow = SummaryRow & Omit<Place, keyof PlaceSummary | 'images' | 'source
 
 const CATEGORIES = `(SELECT group_concat(category) FROM (
   SELECT category FROM place_categories WHERE place_id = p.id ORDER BY category)) AS categories`;
-const SUMMARY = `p.id, p.name, p.category, ${CATEGORIES}, p.lat, p.lng, p.dept, p.region_current, p.region_legacy, p.name_local`;
+const SUMMARY = `p.id, p.name, p.category, ${CATEGORIES}, p.lat, p.lng, p.dept, p.region_current, p.region_legacy, p.name_local, p.alias`;
 
 const splitCategories = (value: string): CategoryCode[] => value.split(',') as CategoryCode[];
 

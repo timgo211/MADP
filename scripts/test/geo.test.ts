@@ -32,6 +32,7 @@ describe('département depuis les coordonnées', () => {
     ['Mamoudzou', -12.7806, 45.2278, '976'],
     ['Cayenne', 4.9372, -52.326, '973'],
     ['Saint-Pierre', 46.7811, -56.1764, '975'],
+    ['Tintamarre, îlot de Saint-Martin', 18.1194, -62.9806, '978'],
     ['Gustavia', 17.8962, -62.8498, '977'],
     ['Marigot', 18.0675, -63.0828, '978'],
     ['Kerguelen', -49.3803, 69.3528, '984'],
@@ -43,5 +44,6 @@ describe('département depuis les coordonnées', () => {
     ['Londres', 51.5, -0.12],
     ['plein Atlantique', 46, -8],
     ['Philipsburg, côté néerlandais', 18.0237, -63.0458],
+    ['Cole Bay, côté néerlandais', 18.0333, -63.0833],
   ])('%s est hors de France', (_, lat, lng) => expect(resolver.resolve(lat, lng)).toBeNull());
 });

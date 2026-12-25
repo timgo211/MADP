@@ -14,6 +14,7 @@ export const normalizedPlace = z.object({
   source: text,
   source_id: text,
   name: text,
+  alias: text.optional(),
   description: text.nullable(),
   categories: z.array(z.enum(CATEGORY_CODES)).min(1),
   lat: lat.nullable(),

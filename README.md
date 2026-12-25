@@ -23,6 +23,10 @@ Ou étape par étape :
 | `npm run ingest:geo` | Contours des départements et régions, actuelles et anciennes | `data/geo/` |
 | `npm run ingest:unesco` | Patrimoine mondial | `data/normalized/unesco.json` |
 | `npm run ingest:merimee` | Toutes les notices de monuments historiques | `data/normalized/merimee.json` |
+| `npm run ingest:villages`, `ingest:cites` | Plus Beaux Villages, Petites Cités de Caractère | `plus_beaux_villages.json`, `petites_cites.json` |
+| `npm run ingest:art-et-histoire` | Villes et Pays d'art et d'histoire | `art_et_histoire.json` |
+| `npm run ingest:sites-classes` | Sites classés ou inscrits | `sites_classes.json` |
+| `npm run ingest:museofile` | Musées de France | `museofile.json` |
 | `npm run ingest:wikidata` | Légendes, mégalithes, mémoire, gastronomie, nature, sélection Mérimée, noms régionaux, photos créditées | `data/normalized/wikidata.json`, `merimee-selection.json`, `wikidata-details.json` |
 | `npm run merge` | Dédoublonnage, départements, régions, base SQLite | `data/atlas.sqlite`, `data/rejects.json` |
 
@@ -79,6 +83,9 @@ Le mode hors-ligne demande la version finale (`npm run build && npm start`) et u
 
 - Patrimoine mondial : UNESCO, conditions d'usage à revoir avant toute publication.
 - Base Mérimée : ministère de la Culture, Licence Ouverte.
+- Musées de France (Muséofile) et Petites Cités de Caractère (liste d'août 2023) : Licence Ouverte.
+- Plus Beaux Villages : ODbL. Une base publiée qui les contient doit rester sous ODbL.
+- Villes d'art et d'histoire, sites classés ou inscrits : catégories de Wikipédia, faute de liste nationale ouverte. Ces deux sources sont incomplètes.
 - Wikidata : CC0. Photos : Wikimedia Commons, auteur et licence enregistrés pour chaque photo.
 - Fond de carte : © contributeurs OpenStreetMap. Descriptions complétées par Wikipédia, CC BY-SA 4.0.
 - Départements : IGN via [france-geojson](https://github.com/gregoiredavid/france-geojson). Collectivités : Natural Earth, domaine public.

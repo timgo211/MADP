@@ -34,6 +34,8 @@ import {
   WIKIPEDIA_CATEGORIES,
 } from '../lib/wikidata-queries.ts';
 
+/** Importées avant Wikidata : leurs lieux reçoivent eux aussi photo, nom régional et liens. */
+const DETAILED_SOURCES = ['unesco', 'plus_beaux_villages', 'petites_cites', 'art_et_histoire', 'sites_classes', 'museofile'];
 const MERIMEE_TARGET = 3000;
 const SUBCLASS_BATCH = 60;
 const ITEM_BATCH = 200;
@@ -174,12 +176,12 @@ await checkIds();
 await collectCategories();
 await collectTypes();
 const selection = await selectMerimee();
-const unesco = await readNormalized('unesco', normalizedPlace);
+const labelled = (await Promise.all(DETAILED_SOURCES.map((source) => readNormalized(source, normalizedPlace)))).flat();
 
 const ids = new Set([
   ...candidates.keys(),
   ...selection.map((row) => row.wikidata_id),
-  ...unesco.flatMap((place) => place.wikidata_id ?? []),
+  ...labelled.flatMap((place) => place.wikidata_id ?? []),
 ]);
 const { details, files } = await loadDetails([...ids]);
 const byId = new Map(details.map((detail) => [detail.wikidata_id, detail]));

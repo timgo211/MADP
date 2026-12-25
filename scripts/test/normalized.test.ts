@@ -13,6 +13,11 @@ const present = (source: string): boolean => existsSync(join(NORMALIZED_DIR, `${
 describe.each([
   { source: 'unesco', min: 50 },
   { source: 'wikidata', min: 1000 },
+  { source: 'plus_beaux_villages', min: 150 },
+  { source: 'petites_cites', min: 180 },
+  { source: 'art_et_histoire', min: 100 },
+  { source: 'sites_classes', min: 500 },
+  { source: 'museofile', min: 1100 },
 ])('$source.json', ({ source, min }) => {
   describe.runIf(present(source) && existsSync(REJECTS_FILE))('contenu', () => {
     let places: NormalizedPlace[];

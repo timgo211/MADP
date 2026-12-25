@@ -49,6 +49,50 @@ export const categoryQuery = (category: string): string => `SELECT DISTINCT ?ite
   }
 }`;
 
+const quoted = (texts: readonly string[]): string => texts.map((text) => JSON.stringify(text)).join(' ');
+
+/** Titres des catégories commençant par `prefix`. */
+export const categoriesByPrefixQuery = (prefix: string): string => `SELECT DISTINCT ?titre WHERE {
+  SERVICE wikibase:mwapi {
+    bd:serviceParam wikibase:endpoint "fr.wikipedia.org" ;
+                    wikibase:api "Generator" ;
+                    mwapi:generator "allcategories" ;
+                    mwapi:gacprefix ${JSON.stringify(prefix)} ;
+                    mwapi:gaclimit "max" .
+    ?titre wikibase:apiOutput mwapi:title .
+  }
+}`;
+
+/** Pages ou sous-catégories de plusieurs catégories. */
+export const membersQuery = (categories: readonly string[], type: 'page' | 'subcat'): string => `SELECT DISTINCT ?item ?titre WHERE {
+  VALUES ?categorie { ${quoted(categories)} }
+  SERVICE wikibase:mwapi {
+    bd:serviceParam wikibase:endpoint "fr.wikipedia.org" ;
+                    wikibase:api "Generator" ;
+                    mwapi:generator "categorymembers" ;
+                    mwapi:gcmtitle ?categorie ;
+                    mwapi:gcmtype "${type}" ;
+                    mwapi:gcmlimit "max" .
+    ?titre wikibase:apiOutput mwapi:title .
+    ?item wikibase:apiOutputItem mwapi:item .
+  }
+}`;
+
+/** Sujet principal d'une catégorie. */
+export const topicsQuery = (categories: readonly string[]): string => `SELECT ?item ?titre WHERE {
+  VALUES ?categorie { ${values(categories)} }
+  ?categorie wdt:P301 ?item .
+  ?item rdfs:label ?titre . FILTER(LANG(?titre) = "fr")
+}`;
+
+export const articleItemsQuery = (urls: readonly string[]): string => `SELECT ?article ?item WHERE {
+  VALUES ?article { ${urls.map((url) => `<${url}>`).join(' ')} }
+  ?article schema:about ?item .
+}`;
+
+/** Musées portant un numéro Muséofile. */
+export const museofileQuery = 'SELECT ?item ?museofile ?liens WHERE { ?item wdt:P539 ?museofile ; wikibase:sitelinks ?liens }';
+
 /** Suite de la requête 1, à part pour ne pas dépasser 60 secondes : pays et coordonnées. */
 export const inFranceQuery = (ids: readonly string[]): string => `SELECT DISTINCT ?item ?lat ?lng WHERE {
   VALUES ?item { ${values(ids)} }

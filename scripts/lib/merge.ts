@@ -6,7 +6,16 @@ import { normalizeName } from './text.ts';
 /** Deux lieux de même nom à moins de 500 m sont le même lieu. */
 const SAME_PLACE_KM = 0.5;
 /** La première source fournit le nom et les coordonnées du lieu fusionné. */
-const SOURCE_PRIORITY = ['unesco', 'merimee', 'wikidata'];
+const SOURCE_PRIORITY = [
+  'unesco',
+  'merimee',
+  'plus_beaux_villages',
+  'petites_cites',
+  'art_et_histoire',
+  'wikidata',
+  'museofile',
+  'sites_classes',
+];
 
 export interface Reject {
   source: string;
@@ -116,8 +125,8 @@ export function combine(members: readonly LocatedPlace[], details: ReadonlyMap<s
   const list = [...categories].sort();
 
   return {
-    // Les titres de Mérimée sont souvent génériques (« Église ») : le libellé Wikidata est plus parlant.
-    name: (main.source === 'merimee' ? detail?.name : null) ?? main.name,
+    // Les titres de Mérimée et de Muséofile sont souvent génériques (« Église », « Musée historique ») : le libellé Wikidata est plus parlant.
+    name: (['merimee', 'museofile'].includes(main.source) ? detail?.name : null) ?? main.name,
     name_local: local?.name ?? null,
     name_local_lang: local?.lang ?? null,
     description: sorted.find((place) => place.description)?.description ?? detail?.description ?? null,

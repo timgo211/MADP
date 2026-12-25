@@ -11,17 +11,24 @@ import { storePlaces, storeReferences } from './lib/store.ts';
 
 const readAreas = async (file: string): Promise<Areas> => JSON.parse(await readFile(join(GEO_DIR, file), 'utf8')) as Areas;
 
-const [unesco, merimee, wikidata, selection, detailList, resolver] = await Promise.all([
-  readNormalized('unesco', normalizedPlace),
-  readNormalized('merimee', normalizedPlace),
-  readNormalized('wikidata', normalizedPlace),
+const read = (source: string) => readNormalized(source, normalizedPlace);
+
+const [unesco, merimee, wikidata, plus_beaux_villages, petites_cites, art_et_histoire, sites_classes, museofile, selection, detailList, resolver] = await Promise.all([
+  read('unesco'),
+  read('merimee'),
+  read('wikidata'),
+  read('plus_beaux_villages'),
+  read('petites_cites'),
+  read('art_et_histoire'),
+  read('sites_classes'),
+  read('museofile'),
   readNormalized('merimee-selection', merimeeSelection),
   readNormalized('wikidata-details', wikidataDetails),
   DepartmentResolver.load(),
 ]);
 const details = new Map(detailList.map((detail) => [detail.wikidata_id, detail]));
 
-const sources = { unesco, merimee: joinSelection(merimee, selection), wikidata };
+const sources = { unesco, merimee: joinSelection(merimee, selection), wikidata, plus_beaux_villages, petites_cites, art_et_histoire, sites_classes, museofile };
 const { located, rejects } = locate(Object.values(sources).flat(), details, (lat, lng) => resolver.resolve(lat, lng));
 const places = groupDuplicates(located).map((members) => combine(members, details));
 

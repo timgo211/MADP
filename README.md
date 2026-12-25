@@ -27,6 +27,7 @@ Ou étape par étape :
 | `npm run ingest:art-et-histoire` | Villes et Pays d'art et d'histoire | `art_et_histoire.json` |
 | `npm run ingest:sites-classes` | Sites classés ou inscrits | `sites_classes.json` |
 | `npm run ingest:museofile` | Musées de France | `museofile.json` |
+| `npm run ingest:jardins` | Jardins remarquables | `jardins_remarquables.json` |
 | `npm run ingest:wikidata` | Légendes, mégalithes, mémoire, gastronomie, nature, sélection Mérimée, noms régionaux, photos créditées | `data/normalized/wikidata.json`, `merimee-selection.json`, `wikidata-details.json` |
 | `npm run ingest:wikipedia` | Introduction des articles, pour les fiches sans vraie description. Long : Wikipédia limite le débit | `data/normalized/wikipedia.json` |
 | `npm run merge` | Dédoublonnage, départements, régions, base SQLite, puis export du catalogue | `data/atlas.sqlite`, `data/rejects.json`, `data/atlas/` |

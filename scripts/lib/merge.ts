@@ -1,4 +1,5 @@
 import { mainCategory, regionsOf, type CategoryCode, type Place } from '@atlas/shared';
+import { kilometers, LABEL_SOURCES, siteMatch } from './labels.ts';
 import { pickLocalName } from './languages.ts';
 import type { MerimeeSelection, NormalizedPlace, WikidataDetails } from './normalized.ts';
 import { normalizeName } from './text.ts';
@@ -15,6 +16,7 @@ const SOURCE_PRIORITY = [
   'wikidata',
   'museofile',
   'sites_classes',
+  'jardins_remarquables',
 ];
 
 export interface Reject {
@@ -72,12 +74,6 @@ export function locate(
   return { located, rejects };
 }
 
-function distanceKm(a: LocatedPlace, b: LocatedPlace): number {
-  const rad = Math.PI / 180;
-  const x = (b.lng - a.lng) * rad * Math.cos(((a.lat + b.lat) / 2) * rad);
-  return Math.hypot(x, (b.lat - a.lat) * rad) * 6371;
-}
-
 const hasMerimee = (members: readonly LocatedPlace[]): boolean => members.some(({ source }) => source === 'merimee');
 
 /** « Église » ou « Hôtel de Ville » ne dit pas où : on ajoute la commune. */
@@ -87,7 +83,8 @@ function precise({ name, commune }: LocatedPlace): string {
 }
 
 /** Regroupe les notices d'un même lieu : par identifiant Wikidata, puis par nom et proximité. */
-export function groupDuplicates(places: readonly LocatedPlace[]): LocatedPlace[][] {
+export function groupDuplicates(all: readonly LocatedPlace[], details: ReadonlyMap<string, WikidataDetails> = new Map()): LocatedPlace[][] {
+  const places = all.filter(({ source }) => !LABEL_SOURCES.has(source));
   const groups: { wikidataId: string | null; members: LocatedPlace[] }[] = [];
   const byWikidata = new Map<string, (typeof groups)[number]>();
   for (const place of places) {
@@ -113,7 +110,7 @@ export function groupDuplicates(places: readonly LocatedPlace[]): LocatedPlace[]
           !(other.wikidataId && group.wikidataId) &&
           // Deux notices Mérimée aussi : « Maison » et « Maison », dans la même rue.
           !(hasMerimee(other.members) && hasMerimee(group.members)) &&
-          other.members.some((a) => group.members.some((b) => distanceKm(a, b) <= SAME_PLACE_KM)),
+          other.members.some((a) => group.members.some((b) => kilometers(a, b) <= SAME_PLACE_KM)),
       );
       if (twin) {
         twin.members.push(...group.members);
@@ -124,7 +121,37 @@ export function groupDuplicates(places: readonly LocatedPlace[]): LocatedPlace[]
     }
     result.push(...kept.map((group) => group.members));
   }
+  attachLabels(result, all.filter(({ source }) => LABEL_SOURCES.has(source)), details);
   return result;
+}
+
+/** Joint chaque label au lieu qui le porte : même identifiant Wikidata, sinon même nom, sinon même site. À défaut, c'est un nouveau lieu. */
+function attachLabels(groups: LocatedPlace[][], labels: readonly LocatedPlace[], details: ReadonlyMap<string, WikidataDetails>): void {
+  // Mérimée écrit parfois « Château » tout court : on compare aussi le nom de Wikidata et le nom suivi de la commune.
+  const namesOf = (place: LocatedPlace): string[] =>
+    [place.name, details.get(place.wikidata_id ?? '')?.name, place.commune && `${place.name} ${place.commune}`].filter((name) => name != null && name !== '') as string[];
+  const rank = (label: LocatedPlace, place: LocatedPlace): number => {
+    if (label.wikidata_id && place.wikidata_id === label.wikidata_id) return -1;
+    if (Math.abs(place.lat - label.lat) > 0.02) return Infinity;
+    const km = kilometers(place, label);
+    const names = namesOf(place);
+    if (km <= SAME_PLACE_KM && names.some((name) => normalizeName(name) === normalizeName(label.name))) return km;
+    const sites = names.map((name) => siteMatch(label, { ...place, name }, km));
+    return sites.includes('same') ? 1 + km : sites.includes('partial') ? 2 + km : Infinity;
+  };
+  for (const label of labels) {
+    let host: LocatedPlace[] | undefined;
+    let best = Infinity;
+    for (const members of groups) {
+      for (const place of members) {
+        const value = rank(label, place);
+        if (value < best) [best, host] = [value, members];
+      }
+    }
+    // L'élément Wikidata du jardin ne décrit pas le château qui l'accueille.
+    if (host) host.push({ ...label, wikidata_id: host.find((place) => place.wikidata_id)?.wikidata_id ?? null });
+    else groups.push([label]);
+  }
 }
 
 /** En dessous, une description ne dit guère plus que le nom : l'introduction de Wikipédia la remplace. */

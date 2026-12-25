@@ -231,6 +231,14 @@ export const merimeeItemsQuery = (references: readonly string[]): string => `SEL
   ?item wdt:P380 ?merimee ; wikibase:sitelinks ?liens .
 }`;
 
+/** 6 quater. Jardins portant la référence de leur label dans la base Mérimée (« JAR0000247 »). */
+export const gardensQuery = `SELECT ?item ?reference ?nom ?lat ?lng ?liens WHERE {
+  ?item wdt:P380 ?reference ; wikibase:sitelinks ?liens .
+  FILTER(STRSTARTS(?reference, "JAR"))
+  OPTIONAL { ?item rdfs:label ?nom . FILTER(LANG(?nom) = "fr") }
+  OPTIONAL { ${COORDINATES} }
+}`;
+
 /** 7. Contenu des fiches. */
 export const detailsQuery = (ids: readonly string[]): string => `SELECT ?item ?nom ?description ?image ?site ?article ?lat ?lng WHERE {
   VALUES ?item { ${values(ids)} }

@@ -39,7 +39,7 @@ export function joinSelection(merimee: readonly NormalizedPlace[], selection: re
   const selected = new Map(selection.map((row) => [row.merimee_id, row.wikidata_id]));
   return merimee.flatMap((place) => {
     const wikidataId = selected.get(place.source_id);
-    return wikidataId ? [{ ...place, wikidata_id: wikidataId }] : [];
+    return wikidataId === undefined ? [] : [{ ...place, wikidata_id: wikidataId }];
   });
 }
 
@@ -73,6 +73,14 @@ function distanceKm(a: LocatedPlace, b: LocatedPlace): number {
   return Math.hypot(x, (b.lat - a.lat) * rad) * 6371;
 }
 
+const hasMerimee = (members: readonly LocatedPlace[]): boolean => members.some(({ source }) => source === 'merimee');
+
+/** « Église » ou « Hôtel de Ville » ne dit pas où : on ajoute la commune. */
+function precise({ name, commune }: LocatedPlace): string {
+  const generic = !/\p{Lu}/u.test(name.slice(1).replace(/\b(Ville|Justice|Sous-Préfet)\b/g, ''));
+  return generic && commune ? `${name} (${commune})` : name;
+}
+
 /** Regroupe les notices d'un même lieu : par identifiant Wikidata, puis par nom et proximité. */
 export function groupDuplicates(places: readonly LocatedPlace[]): LocatedPlace[][] {
   const groups: { wikidataId: string | null; members: LocatedPlace[] }[] = [];
@@ -98,6 +106,8 @@ export function groupDuplicates(places: readonly LocatedPlace[]): LocatedPlace[]
           name !== '' &&
           // Deux éléments Wikidata distincts sont deux lieux distincts, même voisins.
           !(other.wikidataId && group.wikidataId) &&
+          // Deux notices Mérimée aussi : « Maison » et « Maison », dans la même rue.
+          !(hasMerimee(other.members) && hasMerimee(group.members)) &&
           other.members.some((a) => group.members.some((b) => distanceKm(a, b) <= SAME_PLACE_KM)),
       );
       if (twin) {
@@ -125,7 +135,7 @@ export function combine(members: readonly LocatedPlace[], details: ReadonlyMap<s
 
   return {
     // Les titres de Mérimée et de Muséofile sont souvent génériques (« Église », « Musée historique ») : le libellé Wikidata est plus parlant.
-    name: (['merimee', 'museofile'].includes(main.source) ? detail?.name : null) ?? main.name,
+    name: (['merimee', 'museofile'].includes(main.source) ? detail?.name : null) ?? (main.source === 'merimee' ? precise(main) : main.name),
     name_local: local?.name ?? null,
     name_local_lang: local?.lang ?? null,
     description: sorted.find((place) => place.description)?.description ?? detail?.description ?? null,

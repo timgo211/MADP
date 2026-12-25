@@ -18,8 +18,8 @@ const SHORT_DESCRIPTION = 160;
 const LONG_DESCRIPTION = 320;
 
 export function PlacePanel({ id }: { id: string }) {
-  const { place, failed } = usePlace(id);
   const summary = useAtlas((state) => state.places.find((item) => item.id === id));
+  const { place, failed } = usePlace(summary);
   const { regions, departments } = useAtlas();
   const favorite = useFlags((state) => state.flags[id]?.is_favorite ?? false);
   const update = useFlags((state) => state.update);
@@ -64,7 +64,7 @@ export function PlacePanel({ id }: { id: string }) {
           ))}
         </ul>
 
-        {failed && <p className="text-ink/70">Cette fiche n'a pas encore été consultée. Reconnecte-toi pour la charger.</p>}
+        {failed && <p className="text-ink/70">La fiche n'a pas pu être chargée. Vérifie ta connexion, puis rouvre-la.</p>}
         {description && <Description key={description} text={description} fromWikipedia={extract !== null} />}
 
         <PersonalNotes placeId={id} />

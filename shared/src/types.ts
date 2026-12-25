@@ -38,6 +38,9 @@ export interface Place extends PlaceSummary {
   sources: { source: string; source_id: string }[];
 }
 
+/** Ce que la fiche ajoute à la version légère. */
+export type PlaceDetails = Omit<Place, keyof PlaceSummary>;
+
 export type RegionKind = 'current' | 'legacy' | 'collectivity';
 
 export interface Region {

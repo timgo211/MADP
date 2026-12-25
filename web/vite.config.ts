@@ -3,7 +3,6 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-const api = process.env.API_PROXY ?? 'http://localhost:8787';
 const DAY = 24 * 60 * 60;
 
 export default defineConfig({
@@ -32,15 +31,10 @@ export default defineConfig({
         clientsClaim: true,
         skipWaiting: true,
         // Seules les polices latines servent ici ; les autres se chargent à la demande.
-        globPatterns: ['**/*.{js,css,html,svg,png}', '**/*-latin-wght-normal-*.woff2', '**/*-latin-ext-wght-normal-*.woff2'],
-        navigateFallbackDenylist: [/^\/(places|regions|departments|geo)(\/|$)/],
+        globPatterns: ['**/*.{js,css,html,svg,png,json}', '**/*-latin-wght-normal-*.woff2', '**/*-latin-ext-wght-normal-*.woff2'],
+        // Le catalogue entier (data/atlas) et les contours suivent l'application : tout l'atlas est lisible sans réseau.
+        maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
         runtimeCaching: [
-          {
-            // Liste des lieux, régions et contours. Les fiches ouvertes sont gardées dans IndexedDB.
-            urlPattern: ({ url }) => /\/(places|regions|departments|geo\/[\w-]+\.geojson)$/.test(url.pathname),
-            handler: 'StaleWhileRevalidate',
-            options: { cacheName: 'atlas', cacheableResponse: { statuses: [200] } },
-          },
           {
             urlPattern: ({ url }) => /\/\d+\/\d+\/\d+(@2x)?\.(png|jpe?g|webp)$/.test(url.pathname),
             handler: 'CacheFirst',
@@ -61,6 +55,10 @@ export default defineConfig({
     }),
   ],
   worker: { format: 'es' },
-  // En développement, le site relaie les appels d'API : le navigateur ne voit qu'une origine.
-  server: { proxy: Object.fromEntries(['/places', '/regions', '/departments', '/geo'].map((path) => [path, api])) },
+  build: {
+    rolldownOptions: {
+      // Les hébergeurs compressent toujours le .json, pas toujours le .geojson.
+      output: { assetFileNames: ({ names }) => `assets/[name]-[hash]${names[0]?.endsWith('.geojson') ? '.json' : '[extname]'}` },
+    },
+  },
 });

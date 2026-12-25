@@ -1,0 +1,5 @@
+# Lu par Cloudflare Pages. Les fichiers de /assets portent une empreinte dans leur nom.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/*
+  X-Robots-Tag: noindex

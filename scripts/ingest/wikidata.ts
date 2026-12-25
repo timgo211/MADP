@@ -4,7 +4,7 @@
  * - merimee-selection.json : monuments historiques à garder (requête 6) ;
  * - wikidata-details.json : noms régionaux, descriptions et photos des lieux retenus (requêtes 5 et 7, Commons).
  */
-import type { CategoryCode } from '@atlas/shared';
+import { COLLECTIVITIES, type CategoryCode } from '@atlas/shared';
 import { fetchImages, fileNameOf } from '../lib/commons.ts';
 import { ImportLog } from '../lib/log.ts';
 import {
@@ -18,15 +18,21 @@ import {
   type NormalizedPlace,
   type WikidataDetails,
 } from '../lib/normalized.ts';
+import { classifyOverseas, type OverseasTypes } from '../lib/overseas.ts';
 import { chunk, entityId, sparql, sparqlBatches, type Row } from '../lib/sparql.ts';
 import { capitalize, parseNumber, safeUrl } from '../lib/text.ts';
 import {
   categoryQuery,
   detailsQuery,
+  famousMonumentsQuery,
   inFranceQuery,
   labelsQuery,
+  NATIONAL_PROTECTIONS,
   localNamesQuery,
   merimeeQuery,
+  OVERSEAS_TYPES,
+  overseasMerimeeQuery,
+  overseasQuery,
   subclassesQuery,
   TYPE_GROUPS,
   typeQuery,
@@ -53,7 +59,7 @@ interface Candidate {
 async function checkIds(): Promise<void> {
   const rows = await sparql(labelsQuery(usedIds()), 'controle');
   const labels = new Map(rows.map((row) => [entityId(row.id), row.label]));
-  const expected = Object.assign({}, ...TYPE_GROUPS.map((group) => group.types)) as Record<string, string>;
+  const expected = Object.assign({}, NATIONAL_PROTECTIONS, ...Object.values(OVERSEAS_TYPES), ...TYPE_GROUPS.map((group) => group.types)) as Record<string, string>;
   const errors = usedIds().flatMap((id) => {
     const label = labels.get(id);
     if (!label) return [`${id} : aucun libellé`];
@@ -111,9 +117,38 @@ async function collectTypes(): Promise<void> {
   }
 }
 
+/** Requête 9, collectivité par collectivité. Les Terres australes, sans habitants, gardent les lieux des autres requêtes. */
+async function collectOverseas(): Promise<void> {
+  const subtypes = async (types: Readonly<Record<string, string>>): Promise<Set<string>> => {
+    const classes = new Set<string>();
+    for (const type of Object.keys(types)) for (const row of await sparql(subclassesQuery(type), 'sous-types')) classes.add(entityId(row.classe));
+    return classes;
+  };
+  const types: OverseasTypes = {
+    nature: await subtypes(OVERSEAS_TYPES.nature),
+    heritage: await subtypes(OVERSEAS_TYPES.heritage),
+    museum: await subtypes(OVERSEAS_TYPES.museum),
+  };
+  for (const [code, { name, bboxes }] of Object.entries(COLLECTIVITIES)) {
+    if (code === '984') continue;
+    const rows = (await Promise.all(bboxes.map((bbox) => sparql(overseasQuery(bbox), `outre-mer-${code}`)))).flat();
+    const byCategory = Map.groupBy(rows, (row) => classifyOverseas(row, types));
+    const counts = [...byCategory].flatMap(([category, list]) => (category ? [`${category} ${collect(list, category)}`] : []));
+    console.log(`[wikidata] ${name} : ${counts.join(', ')} sur ${rows.length} éléments`);
+  }
+}
+
+/** Requête 8 : monuments célèbres que la requête 6 ne peut pas relier à une notice. */
+async function collectFamousMonuments(selection: readonly MerimeeSelection[]): Promise<void> {
+  const selected = new Set(selection.map((row) => row.wikidata_id));
+  const rows = (await sparql(famousMonumentsQuery, 'monuments-celebres')).filter((row) => !selected.has(entityId(row.item)));
+  console.log(`[wikidata] monuments célèbres hors sélection Mérimée : ${collect(rows, 'monument_historique')}`);
+}
+
 /** Requête 6 : les monuments les plus traduits d'abord. */
 async function selectMerimee(): Promise<MerimeeSelection[]> {
-  const known = new Set((await readNormalized('merimee', normalizedPlace)).map((place) => place.source_id));
+  const all = await readNormalized('merimee', normalizedPlace);
+  const known = new Set(all.map((place) => place.source_id));
   const rows = (await sparql(merimeeQuery, 'merimee'))
     .map((row) => ({ merimee_id: row.merimee ?? '', wikidata_id: entityId(row.item), sitelinks: Number(row.liens) }))
     .filter((row) => known.has(row.merimee_id))
@@ -125,7 +160,18 @@ async function selectMerimee(): Promise<MerimeeSelection[]> {
   const kept = new Set(monuments.slice(0, MERIMEE_TARGET));
   const selection = notices.filter((row) => kept.has(row.wikidata_id));
   console.log(`[wikidata] sélection Mérimée : ${kept.size} monuments (${selection.length} notices) sur ${monuments.length} ayant un article`);
-  return selection;
+
+  // Outre-mer, peu de monuments ont un article : on garde toutes les notices.
+  const taken = new Set(selection.map((row) => row.merimee_id));
+  const items = new Map((await sparql(overseasMerimeeQuery, 'merimee-outre-mer')).map((row) => [row.merimee, row]));
+  const overseas = all
+    .filter((place) => place.dept?.startsWith('97') && !taken.has(place.source_id))
+    .map(({ source_id }) => {
+      const item = items.get(source_id);
+      return { merimee_id: source_id, wikidata_id: item ? entityId(item.item) : null, sitelinks: Number(item?.liens ?? 0) };
+    });
+  console.log(`[wikidata] Mérimée outre-mer : ${overseas.length} notices ajoutées, dont ${overseas.filter((row) => row.wikidata_id).length} connues de Wikidata`);
+  return [...selection, ...overseas];
 }
 
 /** Requêtes 5 et 7. `files` associe à chaque lieu le nom de sa photo. */
@@ -175,12 +221,14 @@ async function addImages(details: readonly WikidataDetails[], files: ReadonlyMap
 await checkIds();
 await collectCategories();
 await collectTypes();
+await collectOverseas();
 const selection = await selectMerimee();
+await collectFamousMonuments(selection);
 const labelled = (await Promise.all(DETAILED_SOURCES.map((source) => readNormalized(source, normalizedPlace)))).flat();
 
 const ids = new Set([
   ...candidates.keys(),
-  ...selection.map((row) => row.wikidata_id),
+  ...selection.flatMap((row) => row.wikidata_id ?? []),
   ...labelled.flatMap((place) => place.wikidata_id ?? []),
 ]);
 const { details, files } = await loadDetails([...ids]);

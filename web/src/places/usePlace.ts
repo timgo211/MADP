@@ -1,33 +1,24 @@
-import type { Place } from '@atlas/shared';
-import { useEffect, useState } from 'react';
-import { fetchPlace } from '../lib/api.ts';
-import { localDb } from '../store/db.ts';
+import type { Place, PlaceDetails, PlaceSummary } from '@atlas/shared';
+import { useEffect, useMemo, useState } from 'react';
+import { completePlace, loadDetails } from '../lib/catalogue.ts';
 
-type Result = { id: string; place: Place | null; failed: boolean };
-
-/** Fiche d'un lieu : la copie locale d'abord si elle existe, puis la version du serveur. */
-export function usePlace(id: string): { place: Place | null; failed: boolean } {
-  const [result, setResult] = useState<Result>({ id, place: null, failed: false });
+/** Fiche complète d'un lieu. */
+export function usePlace(summary: PlaceSummary | undefined): { place: Place | null; failed: boolean } {
+  const [details, setDetails] = useState<Record<string, PlaceDetails> | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let current = true;
-    const load = async () => {
-      const db = await localDb().catch(() => null);
-      const saved = (await db?.get('places', id).catch(() => undefined)) ?? null;
-      if (current) setResult({ id, place: saved, failed: false });
-      try {
-        const place = await fetchPlace(id);
-        if (current) setResult({ id, place, failed: false });
-        await db?.put('places', place).catch(() => undefined);
-      } catch {
-        if (current) setResult({ id, place: saved, failed: saved === null });
-      }
-    };
-    void load();
+    loadDetails().then(
+      (all) => current && setDetails(all),
+      () => current && setFailed(true),
+    );
     return () => {
       current = false;
     };
-  }, [id]);
+  }, []);
 
-  return result.id === id ? result : { place: null, failed: false };
+  const extra = summary && details?.[summary.id];
+  const place = useMemo(() => (summary && extra ? completePlace(summary, extra) : null), [summary, extra]);
+  return { place, failed };
 }

@@ -1,6 +1,6 @@
 import { CATEGORIES, CATEGORY_CODES } from '@atlas/shared';
 import type { ExpressionSpecification, StyleSpecification } from 'maplibre-gl';
-import { geoUrl } from '../lib/api.ts';
+import { geoUrl } from '../lib/catalogue.ts';
 
 const INK = '#1F1B16';
 const PAPER = '#F5EFE6';

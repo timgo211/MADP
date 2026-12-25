@@ -30,7 +30,8 @@ export type NormalizedPlace = z.infer<typeof normalizedPlace>;
 /** Requête 6 : les monuments Mérimée à garder, du plus traduit au moins traduit. */
 export const merimeeSelection = z.object({
   merimee_id: text,
-  wikidata_id: wikidataId,
+  /** Nul pour une notice d'outre-mer absente de Wikidata. */
+  wikidata_id: wikidataId.nullable(),
   sitelinks: z.number().int(),
 });
 export type MerimeeSelection = z.infer<typeof merimeeSelection>;

@@ -28,6 +28,11 @@ describe('jointure Mérimée', () => {
     const joined = joinSelection(merimee, [{ merimee_id: 'PA2', wikidata_id: 'Q9', sitelinks: 4 }]);
     expect(joined.map((p) => [p.source_id, p.wikidata_id])).toEqual([['PA2', 'Q9']]);
   });
+  it('garde séparées deux notices voisines de même titre, et précise leur commune', () => {
+    const notices = ['PA1', 'PA2'].map((source_id) => place({ source: 'merimee', source_id, wikidata_id: null, name: 'Maison', commune: 'Cayenne' }));
+    const merged = merge(joinSelection(notices, notices.map(({ source_id }) => ({ merimee_id: source_id, wikidata_id: null, sitelinks: 0 }))));
+    expect(merged.map((p) => p.name)).toEqual(['Maison (Cayenne)', 'Maison (Cayenne)']);
+  });
 });
 
 describe('localisation', () => {

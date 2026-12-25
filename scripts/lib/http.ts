@@ -2,9 +2,18 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { RAW_DIR } from './paths.ts';
+import { ENV_FILE, RAW_DIR } from './paths.ts';
+import { Throttle } from './throttle.ts';
 
-const USER_AGENT = process.env.ATLAS_USER_AGENT ?? 'mon-atlas-des-pepites/0.1 (open data ingestion)';
+if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
+if (!process.env.ATLAS_USER_AGENT) {
+  console.warn('[http] ATLAS_USER_AGENT absent : appels sans adresse de contact, plus vite limités par Wikimedia (voir .env.example)');
+}
+const USER_AGENT = process.env.ATLAS_USER_AGENT || 'MonAtlasDesPepites/1.0';
+
+/** Délai minimal entre deux appels, en millisecondes. */
+const MIN_INTERVAL: Record<string, number> = { 'commons.wikimedia.org': 1000 };
+const throttle = new Throttle(MIN_INTERVAL);
 /** `--refresh` ignore les fichiers déjà téléchargés. */
 const REFRESH = process.argv.includes('--refresh');
 
@@ -30,6 +39,7 @@ interface FetchOptions {
 export async function fetchText(url: string, options: FetchOptions = {}): Promise<string> {
   const { init = {}, attempts = 6, timeoutMs = 120_000, check } = options;
   for (let attempt = 1; ; attempt++) {
+    await throttle.wait(new URL(url).hostname);
     try {
       const response = await fetch(url, {
         ...init,

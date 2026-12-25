@@ -1,6 +1,6 @@
 import type { Department, PlaceSummary, Region } from '@atlas/shared';
 import { create } from 'zustand';
-import { fetchDepartments, fetchPlaces, fetchRegions } from '../lib/api.ts';
+import { fetchDepartments, fetchPlaces, fetchRegions } from '../lib/catalogue.ts';
 
 interface AtlasState {
   status: 'idle' | 'loading' | 'ready' | 'error';

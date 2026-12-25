@@ -1,5 +1,5 @@
-/** Requêtes Wikidata, numérotées de 0 à 7. */
-import type { CategoryCode } from '@atlas/shared';
+/** Requêtes Wikidata, numérotées de 0 à 9. */
+import type { Bbox, CategoryCode } from '@atlas/shared';
 
 /** France, puis les 11 territoires d'outre-mer. */
 const COUNTRIES =
@@ -219,6 +219,12 @@ export const merimeeQuery = `SELECT ?item ?merimee ?liens WHERE {
   ${FRENCH_ARTICLE}
 }`;
 
+/** 6 bis. Éléments portant un numéro Mérimée d'outre-mer, avec ou sans article. */
+export const overseasMerimeeQuery = `SELECT ?item ?merimee ?liens WHERE {
+  ?item wdt:P380 ?merimee ; wikibase:sitelinks ?liens .
+  FILTER(REGEX(?merimee, "^PA(97|00105|00135)"))
+}`;
+
 /** 7. Contenu des fiches. */
 export const detailsQuery = (ids: readonly string[]): string => `SELECT ?item ?nom ?description ?image ?site ?article ?lat ?lng WHERE {
   VALUES ?item { ${values(ids)} }
@@ -231,6 +237,50 @@ export const detailsQuery = (ids: readonly string[]): string => `SELECT ?item ?n
   OPTIONAL { ?article schema:about ?item ; schema:isPartOf <https://fr.wikipedia.org/> }
 }`;
 
+/** 8. Monuments historiques traduits en plusieurs langues : certains, comme Chambord, n'ont pas de numéro Mérimée dans Wikidata. */
+export const famousMonumentsQuery = `SELECT DISTINCT ?item ?lat ?lng ?liens WHERE {
+  VALUES ?protection { wd:Q10387684 wd:Q10387575 }
+  ?item wdt:P1435 ?protection ; wikibase:sitelinks ?liens .
+  FILTER(?liens >= 5)
+  ${FRENCH_ARTICLE}
+  ${COORDINATES}
+}`;
+
+export const NATIONAL_PROTECTIONS: Readonly<Record<string, string>> = {
+  Q10387684: 'monument historique classé',
+  Q10387575: 'monument historique inscrit',
+};
+
+/** 9. Tout ce que Wikidata nomme en français dans un rectangle d'outre-mer. Le tri se fait dans lib/overseas.ts. */
+export const overseasQuery = ([west, south, east, north]: Bbox): string => `SELECT ?item
+  (SAMPLE(?y) AS ?lat) (SAMPLE(?x) AS ?lng) (SAMPLE(?sitelinks) AS ?liens) (SAMPLE(?photo) AS ?image) (SAMPLE(?page) AS ?article)
+  (GROUP_CONCAT(DISTINCT STRAFTER(STR(?type), "entity/")) AS ?types)
+  (GROUP_CONCAT(DISTINCT STRAFTER(STR(?pays), "entity/")) AS ?lieux)
+  (GROUP_CONCAT(DISTINCT STRAFTER(STR(?protection), "entity/")) AS ?protections)
+WHERE {
+  SERVICE wikibase:box {
+    ?item wdt:P625 ?coord .
+    bd:serviceParam wikibase:cornerSouthWest "Point(${west} ${south})"^^geo:wktLiteral ;
+                    wikibase:cornerNorthEast "Point(${east} ${north})"^^geo:wktLiteral .
+  }
+  BIND(geof:latitude(?coord) AS ?y) BIND(geof:longitude(?coord) AS ?x)
+  ?item rdfs:label ?nom ; wikibase:sitelinks ?sitelinks . FILTER(LANG(?nom) = "fr")
+  OPTIONAL { ?item wdt:P31 ?type }
+  OPTIONAL { ?item wdt:P17 ?pays }
+  OPTIONAL { ?item wdt:P1435 ?protection }
+  OPTIONAL { ?item wdt:P18 ?photo }
+  OPTIONAL { ?page schema:about ?item ; schema:isPartOf <https://fr.wikipedia.org/> }
+} GROUP BY ?item`;
+
+/** Types cherchés outre-mer, sous-types compris. */
+export const OVERSEAS_TYPES = {
+  nature: { Q23442: 'île', Q23397: 'lac', Q8502: 'montagne', Q40080: 'plage', Q34038: "chute d'eau", Q35509: 'grotte' },
+  heritage: { Q24398318: 'bâtiment religieux', Q57821: 'fortification', Q39715: 'phare', Q839954: 'site archéologique', Q16560: 'palais' },
+  museum: { Q33506: 'musée' },
+} as const;
+
+export const FRENCH_TERRITORIES: ReadonlySet<string> = new Set(COUNTRIES.replaceAll('wd:', '').split(' '));
+
 /** Tous les identifiants cités par les requêtes, pour le contrôle 0. */
 export function usedIds(): string[] {
   const queries = [
@@ -239,6 +289,10 @@ export function usedIds(): string[] {
     subclassesQuery('Q142'),
     localNamesQuery(['Q142']),
     merimeeQuery,
+    famousMonumentsQuery,
+    ...Object.values(OVERSEAS_TYPES).flatMap((types) => Object.keys(types).map(subclassesQuery)),
+    overseasQuery([0, 0, 0, 0]),
+    overseasMerimeeQuery,
     detailsQuery(['Q142']),
   ].join('\n');
   return [...new Set([...queries.matchAll(/\bwdt?:([PQ]\d+)/g)].map((match) => match[1] ?? ''))].sort();

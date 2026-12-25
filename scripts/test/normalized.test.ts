@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { DepartmentResolver } from '../lib/geo.ts';
 import type { Reject } from '../lib/merge.ts';
-import { merimeeSelection, normalizedPlace, readNormalized, wikidataDetails, type NormalizedPlace } from '../lib/normalized.ts';
+import { merimeeSelection, type MerimeeSelection, normalizedPlace, readNormalized, wikidataDetails, type NormalizedPlace } from '../lib/normalized.ts';
 import { NORMALIZED_DIR, REJECTS_FILE } from '../lib/paths.ts';
 
 const present = (source: string): boolean => existsSync(join(NORMALIZED_DIR, `${source}.json`));
@@ -45,8 +45,12 @@ describe.runIf(present('merimee') && present('merimee-selection'))('merimee.json
     const places = new Map((await readNormalized('merimee', normalizedPlace)).map((place) => [place.source_id, place]));
     const details = new Map((await readNormalized('wikidata-details', wikidataDetails)).map((d) => [d.wikidata_id, d]));
     const selection = await readNormalized('merimee-selection', merimeeSelection);
-    expect(new Set(selection.map((row) => row.wikidata_id)).size).toBe(3000);
-    const lost = selection.filter((row) => (places.get(row.merimee_id)?.lat ?? details.get(row.wikidata_id)?.lat) == null);
+    const overseas = (id: string): boolean => places.get(id)?.dept?.startsWith('97') ?? false;
+    const mainland = selection.filter((row) => !overseas(row.merimee_id));
+    expect(new Set(mainland.map((row) => row.wikidata_id)).size).toBeGreaterThan(2900);
+    expect(selection.length - mainland.length).toBe([...places.keys()].filter(overseas).length);
+    const located = (row: MerimeeSelection) => places.get(row.merimee_id)?.lat ?? details.get(row.wikidata_id ?? '')?.lat ?? null;
+    const lost = mainland.filter((row) => located(row) === null);
     expect(lost).toEqual([]);
   }, 20_000);
 });

@@ -57,6 +57,18 @@ const SECTIONS: readonly { title: string; sources: readonly Source[] }[] = [
         licenses: [LICENSES.open],
       },
       {
+        name: 'Architecture contemporaine remarquable',
+        url: 'https://www.data.gouv.fr/datasets/liste-des-edifices-labellises-architecture-contemporaine-remarquable-acr',
+        use: 'Liste et descriptions du label, qui a remplacé « Patrimoine du XXe siècle » en 2016. Ministère de la Culture.',
+        licenses: [LICENSES.open],
+      },
+      {
+        name: 'Base adresse nationale',
+        url: 'https://adresse.data.gouv.fr/',
+        use: "Position de quelques édifices contemporains dont la notice n'a pas de coordonnées justes.",
+        licenses: [LICENSES.open],
+      },
+      {
         name: 'Les Plus Beaux Villages de France',
         url: 'https://www.data.gouv.fr/datasets/les-plus-beaux-villages-de-france-183-communes-labellisees-geolocalisees',
         use: 'Liste des villages publiée par Seavien sur data.gouv.fr. Une base publiée qui la reprend doit rester sous la même licence.',

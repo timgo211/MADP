@@ -5,13 +5,13 @@ import { entityId, type Row } from './sparql.ts';
 import { htmlToText, normalizeName, parseNumber } from './text.ts';
 
 /** Sources dont une fiche complète souvent un lieu déjà connu : les jardins d'un château, par exemple. */
-export const LABEL_SOURCES: ReadonlySet<string> = new Set(['jardins_remarquables', 'maisons_des_illustres']);
+export const LABEL_SOURCES: ReadonlySet<string> = new Set(['jardins_remarquables', 'maisons_des_illustres', 'architecture_contemporaine']);
 
 /** Mots qui disent la nature du lieu et non son nom : « Jardins du château de Vauville » et « Château de Vauville » sont le même site. */
 const KIND_WORDS = new Set(
   ('jardin jardins parc parcs potager arboretum roseraie labyrinthe ' +
     'chateau manoir domaine villa maison logis hotel palais abbaye prieure chartreuse commanderie fort donjon habitation pavillon ' +
-    'musee museum ecomusee atelier natale demeure national nationale departemental departementale royal royaux son ses').split(' '),
+    'immeuble musee museum ecomusee atelier natale demeure national nationale departemental departementale royal royaux son ses').split(' '),
 );
 const BUILDING = /\b(chateau|manoir|domaine|villa|maison|logis|hotel|palais|abbaye|prieure|chartreuse|commanderie|fort|donjon|habitation|pavillon|musee|museum|ecomusee|atelier|saline)\b/;
 /** Seuls ces lieux peuvent recevoir un label : un village n'est pas le jardin qu'il abrite. */
@@ -24,17 +24,32 @@ const ADJACENT_KM = 0.3;
 
 const words = (name: string): string[] => normalizeName(name).split(' ').filter((word) => word && !KIND_WORDS.has(word));
 
+/** « Maison, Reims » ou « Immeuble, Strasbourg » : sans la commune, il ne reste qu'un type de bâtiment, porté par bien des voisins. */
+export function isAnonymous({ name, commune, categories }: Pick<NormalizedPlace, 'name' | 'commune' | 'categories'>): boolean {
+  return categories.includes('architecture_contemporaine') && words(withoutTown(name, commune)).length === 0;
+}
+
+function withoutTown(name: string, commune: string | null): string {
+  const town = normalizeName(commune ?? '').split(' ');
+  return normalizeName(name)
+    .split(' ')
+    .filter((word) => !town.includes(word))
+    .join(' ');
+}
+
 /** La fiche du label désigne-t-elle le site de ce lieu, malgré des noms différents ? « partial » : l'un des deux noms contient l'autre. */
 export function siteMatch(
   label: Pick<NormalizedPlace, 'name' | 'commune' | 'categories'>,
   host: Pick<NormalizedPlace, 'name' | 'categories'>,
   distanceKm: number,
 ): 'same' | 'partial' | null {
-  const reach = label.categories.includes('maison_illustre') ? SAME_HOUSE_KM : SAME_SITE_KM;
+  const reach = label.categories.includes('jardin_remarquable') ? SAME_SITE_KM : SAME_HOUSE_KM;
   if (distanceKm > reach || !host.categories.some((category) => HOSTS.includes(category))) return null;
-  const [mine, theirs] = [words(label.name), words(host.name)];
+  // Une notice d'architecture nomme toujours sa commune : la partager ne prouve rien.
+  const bare = (name: string): string => (label.categories.includes('architecture_contemporaine') ? withoutTown(name, label.commune) : name);
+  const [mine, theirs] = [words(bare(label.name)), words(bare(host.name))];
   if (mine.length === 0 || theirs.length === 0) return null;
-  const building = BUILDING.test(normalizeName(label.name));
+  const building = BUILDING.test(normalizeName(bare(label.name)));
   if (mine.join(' ') === theirs.join(' ')) {
     // « Jardin d'Éguilles » porte le nom de la commune, pas celui du château voisin.
     return building || distanceKm <= ADJACENT_KM / 2 || mine.join(' ') !== normalizeName(label.commune ?? '') ? 'same' : null;
@@ -81,7 +96,7 @@ export function withTown(name: string, town: string | null, ambiguous: boolean):
   return generic || ambiguous ? `${name}, ${town}` : name;
 }
 
-interface LabelItem {
+export interface LabelItem {
   id: string;
   name: string | null;
   lat: number | null;
@@ -103,7 +118,7 @@ export interface FoundItem {
 
 type Named = { name: string; lat: number; lng: number };
 
-function compare(label: Named, item: Pick<LabelItem, 'name' | 'lat' | 'lng'>): { km: number; shared: boolean } {
+export function compareItem(label: Named, item: Pick<LabelItem, 'name' | 'lat' | 'lng'>): { km: number; shared: boolean } {
   if (item.lat === null || item.lng === null) return { km: Infinity, shared: false };
   const mine = words(label.name);
   return { km: kilometers(label, { lat: item.lat, lng: item.lng }), shared: words(item.name ?? '').some((word) => mine.includes(word)) };
@@ -113,7 +128,7 @@ function compare(label: Named, item: Pick<LabelItem, 'name' | 'lat' | 'lng'>): {
 const ITEM_KM = 3;
 export function trustedItem(label: Named, item: Omit<LabelItem, 'reference'> | undefined): FoundItem | null {
   if (!item) return null;
-  const { km, shared } = compare(label, item);
+  const { km, shared } = compareItem(label, item);
   return km <= (shared ? ITEM_KM : ADJACENT_KM) ? { id: item.id, km } : null;
 }
 
@@ -121,10 +136,25 @@ export function trustedItem(label: Named, item: Omit<LabelItem, 'reference'> | u
 const SAME_SPOT_KM = 0.05;
 export function nearestItem(label: Named, items: readonly LabelItem[]): FoundItem | null {
   const near = items
-    .map((item) => ({ id: item.id, ...compare(label, item) }))
+    .map((item) => ({ id: item.id, ...compareItem(label, item) }))
     .filter(({ km, shared }) => km <= (shared ? SAME_SITE_KM : SAME_SPOT_KM))
     .toSorted((a, b) => Number(b.shared) - Number(a.shared) || a.km - b.km);
   return near[0] ?? null;
+}
+
+/** Élément Wikidata → la fiche la plus proche, seule à le garder. */
+export class ItemClaims {
+  private readonly best = new Map<string, { sheet: string; km: number }>();
+
+  add(sheet: string, item: FoundItem | null): void {
+    if (item && item.km < (this.best.get(item.id)?.km ?? Infinity)) this.best.set(item.id, { sheet, km: item.km });
+  }
+
+  release(places: Iterable<NormalizedPlace>): void {
+    for (const place of places) {
+      if (place.wikidata_id && this.best.get(place.wikidata_id)?.sheet !== place.source_id) place.wikidata_id = null;
+    }
+  }
 }
 
 export function kilometers(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {

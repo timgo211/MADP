@@ -2,7 +2,7 @@
 import type { CategoryCode } from '@atlas/shared';
 import { parse } from 'csv-parse/sync';
 import { cached, fetchText } from './http.ts';
-import { readList, townOf, withTown, type FoundItem } from './labels.ts';
+import { ItemClaims, readList, townOf, withTown, type FoundItem } from './labels.ts';
 import { ImportLog } from './log.ts';
 import { bySourceId, normalizedPlace, writeNormalized, type NormalizedPlace } from './normalized.ts';
 import { capitalize, normalizeName, parseNumber, safeUrl, truncate } from './text.ts';
@@ -34,8 +34,7 @@ export async function importLabel({ source, category, file, nameColumn, title, n
 
   const log = new ImportLog(source);
   const places = new Map<string, NormalizedPlace>();
-  /** Élément Wikidata → la fiche la plus proche, seule à le garder. */
-  const claims = new Map<string, { sheet: string; km: number }>();
+  const claims = new ItemClaims();
   for (const row of rows) {
     log.read++;
     const id = read(row, 'id');
@@ -57,7 +56,7 @@ export async function importLabel({ source, category, file, nameColumn, title, n
     const summary = [name, town && `à ${town}`, `${title}${year ? ` obtenu en ${year}` : ''}`];
     const known = items[official];
     const item = known ? { id: known, km: 0 } : located ? itemOf({ name, lat, lng }, row) : null;
-    if (item && item.km < (claims.get(item.id)?.km ?? Infinity)) claims.set(item.id, { sheet: id, km: item.km });
+    claims.add(id, item);
     places.set(id, {
       source,
       source_id: id,
@@ -73,9 +72,7 @@ export async function importLabel({ source, category, file, nameColumn, title, n
       unesco_year: null,
     });
   }
-  for (const place of places.values()) {
-    if (place.wikidata_id && claims.get(place.wikidata_id)?.sheet !== place.source_id) place.wikidata_id = null;
-  }
+  claims.release(places.values());
   log.inserted = places.size;
   await writeNormalized(source, normalizedPlace, [...places.values()].sort(bySourceId));
   console.log(String(log));

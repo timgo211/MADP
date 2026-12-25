@@ -18,6 +18,7 @@ const TEXT_CREDITS: Readonly<Record<string, { label: string; url: string }>> = {
   wikipedia: { label: 'Texte de Wikipédia, CC BY-SA 4.0', url: 'https://creativecommons.org/licenses/by-sa/4.0/deed.fr' },
   jardins_remarquables: MINISTRY,
   maisons_des_illustres: MINISTRY,
+  architecture_contemporaine: MINISTRY,
   unesco: { label: 'Texte : UNESCO, CC BY-SA 3.0 IGO', url: 'https://creativecommons.org/licenses/by-sa/3.0/igo/deed.fr' },
 };
 const LONG_DESCRIPTION = 320;

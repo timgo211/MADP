@@ -62,6 +62,7 @@ describe('rattachement à un lieu connu', () => {
 describe.runIf(existsSync(join(ATLAS_DIR, 'details'))).each([
   { category: 'jardin_remarquable', source: 'jardins_remarquables', min: 470, created: 290 },
   { category: 'maison_illustre', source: 'maisons_des_illustres', min: 250, created: 100 },
+  { category: 'architecture_contemporaine', source: 'architecture_contemporaine', min: 1700, created: 1600 },
 ] as const)(
   'catalogue embarqué : $category',
   ({ category, source, min, created }) => {

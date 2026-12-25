@@ -94,7 +94,7 @@ Le mode hors-ligne demande la version finale (`npm run build && npm run preview`
 
 ## Sources et licences
 
-- Patrimoine mondial : descriptions de l'UNESCO sous CC BY-SA 3.0 IGO, créditées dans chaque fiche. Le site du Centre du patrimoine mondial demande une [autorisation écrite](https://whc.unesco.org/en/faq/126) pour republier ses données. Son logo n'est pas utilisé.
+- Patrimoine mondial : descriptions de l'UNESCO sous CC BY-SA 3.0 IGO, créditées dans chaque fiche. Noms et coordonnées pris dans Wikidata, car le site de l'UNESCO demande une [autorisation écrite](https://whc.unesco.org/en/faq/126) pour republier ses données. Son logo n'est pas utilisé.
 - Base Mérimée : ministère de la Culture, Licence Ouverte.
 - Musées de France (Muséofile) et Petites Cités de Caractère (liste d'août 2023) : Licence Ouverte.
 - Plus Beaux Villages : ODbL. Une base publiée qui les contient doit rester sous ODbL.

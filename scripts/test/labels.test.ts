@@ -26,13 +26,14 @@ describe('lecture de la Base des lieux', () => {
   it('écarte un élément Wikidata situé ailleurs', () => {
     const garden = { name: 'Parc Gonzalez', lat: 43.15, lng: 6.34 };
     expect(trustedItem(garden, { id: 'Q597747', name: 'parc Borély', lat: 43.26, lng: 5.38 })).toBeNull();
-    expect(trustedItem(garden, { id: 'Q1', name: 'parc Gonzalez', lat: 43.151, lng: 6.35 })).toBe('Q1');
+    expect(trustedItem(garden, { id: 'Q1', name: 'parc Gonzalez', lat: 43.151, lng: 6.35 })?.id).toBe('Q1');
   });
 });
 
 describe('rattachement à un lieu connu', () => {
   const castle: CategoryCode[] = ['chateau', 'monument_historique'];
-  const match = (name: string, commune: string, host: string, km: number, categories = castle) => siteMatch({ name, commune }, { name: host, categories }, km);
+  const match = (name: string, commune: string, host: string, km: number, categories = castle, label: CategoryCode = 'jardin_remarquable') =>
+    siteMatch({ name, commune, categories: [label] }, { name: host, categories }, km);
   it('reconnaît les jardins d’un château', () => {
     expect(match('Jardins et parc du château de Hautefort', 'Hautefort', 'Château de Hautefort', 0.03)).toBe('same');
     expect(match('Abbaye de Fontfroide', 'Narbonne', 'Abbaye Sainte-Marie de Fontfroide', 0.04)).toBe('partial');
@@ -41,6 +42,10 @@ describe('rattachement à un lieu connu', () => {
     expect(match("Le Jardin d'Éguilles", 'Éguilles', "Château d'Éguilles", 0.39)).toBeNull();
     expect(match('Domaine de Gerberoy', 'Gerberoy', 'Gerberoy', 0.1, ['village_remarquable'])).toBeNull();
     expect(match('Château de Bouges', 'Bouges', 'Château de Bouges', 4)).toBeNull();
+  });
+  it("ne confond pas la maison d'un personnage avec son musée, une rue plus loin", () => {
+    expect(match('Maison-atelier de Daubigny', 'Auvers-sur-Oise', 'Musée Daubigny', 0.22, ['musee'], 'maison_illustre')).toBeNull();
+    expect(match('Musée Eugène Delacroix', 'Paris', 'Musée national Eugène-Delacroix', 0.02, ['musee'], 'maison_illustre')).toBe('same');
   });
   it('ajoute la catégorie sans remplacer celles du château ni son élément Wikidata', () => {
     const base = { description: null, lat: 45, lng: 1, commune: null, dept: '24', url_official: null, unesco_year: null };
@@ -54,7 +59,10 @@ describe('rattachement à un lieu connu', () => {
 });
 
 /** Une ligne par label importé. */
-describe.runIf(existsSync(join(ATLAS_DIR, 'details'))).each([{ category: 'jardin_remarquable', source: 'jardins_remarquables', min: 470, created: 290 }] as const)(
+describe.runIf(existsSync(join(ATLAS_DIR, 'details'))).each([
+  { category: 'jardin_remarquable', source: 'jardins_remarquables', min: 470, created: 290 },
+  { category: 'maison_illustre', source: 'maisons_des_illustres', min: 250, created: 100 },
+] as const)(
   'catalogue embarqué : $category',
   ({ category, source, min, created }) => {
     const read = (file: string): unknown => JSON.parse(readFileSync(join(ATLAS_DIR, file), 'utf8'));

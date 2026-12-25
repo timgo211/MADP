@@ -17,6 +17,7 @@ const SOURCE_PRIORITY = [
   'museofile',
   'sites_classes',
   'jardins_remarquables',
+  'maisons_des_illustres',
 ];
 
 export interface Reject {

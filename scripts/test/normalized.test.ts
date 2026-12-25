@@ -19,6 +19,7 @@ describe.each([
   { source: 'sites_classes', min: 500 },
   { source: 'museofile', min: 1100 },
   { source: 'jardins_remarquables', min: 450 },
+  { source: 'maisons_des_illustres', min: 250 },
 ])('$source.json', ({ source, min }) => {
   describe.runIf(present(source) && existsSync(REJECTS_FILE))('contenu', () => {
     let places: NormalizedPlace[];

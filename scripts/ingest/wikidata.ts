@@ -44,7 +44,7 @@ import {
 } from '../lib/wikidata-queries.ts';
 
 /** Importées avant Wikidata : leurs lieux reçoivent eux aussi photo, nom régional et liens. */
-const DETAILED_SOURCES = ['unesco', 'plus_beaux_villages', 'petites_cites', 'art_et_histoire', 'sites_classes', 'museofile', 'jardins_remarquables'];
+const DETAILED_SOURCES = ['unesco', 'plus_beaux_villages', 'petites_cites', 'art_et_histoire', 'sites_classes', 'museofile', 'jardins_remarquables', 'maisons_des_illustres'];
 const MERIMEE_TARGET = 3000;
 const SUBCLASS_BATCH = 60;
 const ITEM_BATCH = 200;

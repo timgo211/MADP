@@ -1,0 +1,34 @@
+{
+  "name": "mon-atlas-des-pepites",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "shared",
+    "scripts",
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c yellow,blue \"npm run dev -w server\" \"npm run dev -w web\"",
+    "build": "npm run build -w web",
+    "start": "npm run start -w server",
+    "ingest": "npm run ingest -w scripts",
+    "ingest:geo": "npm run geo -w scripts",
+    "ingest:unesco": "npm run unesco -w scripts",
+    "ingest:merimee": "npm run merimee -w scripts",
+    "ingest:wikidata": "npm run wikidata -w scripts",
+    "merge": "npm run merge -w scripts",
+    "test": "vitest run",
+    "typecheck": "tsc -p shared && tsc -p scripts && tsc -p server && tsc -p web"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "concurrently": "^10.1.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

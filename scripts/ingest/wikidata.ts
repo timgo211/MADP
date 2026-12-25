@@ -1,0 +1,217 @@
+/**
+ * Wikidata, en trois fichiers :
+ * - wikidata.json : lieux de légende, de mémoire, de gastronomie et de nature (requêtes 1 à 4) ;
+ * - merimee-selection.json : monuments historiques à garder (requête 6) ;
+ * - wikidata-details.json : noms régionaux, descriptions et photos des lieux retenus (requêtes 5 et 7, Commons).
+ */
+import type { CategoryCode } from '@atlas/shared';
+import { fetchImages, fileNameOf } from '../lib/commons.ts';
+import { ImportLog } from '../lib/log.ts';
+import {
+  bySourceId,
+  merimeeSelection,
+  normalizedPlace,
+  readNormalized,
+  wikidataDetails,
+  writeNormalized,
+  type MerimeeSelection,
+  type NormalizedPlace,
+  type WikidataDetails,
+} from '../lib/normalized.ts';
+import { chunk, entityId, sparql, sparqlBatches, type Row } from '../lib/sparql.ts';
+import { capitalize, parseNumber, safeUrl } from '../lib/text.ts';
+import {
+  categoryQuery,
+  detailsQuery,
+  inFranceQuery,
+  labelsQuery,
+  localNamesQuery,
+  merimeeQuery,
+  subclassesQuery,
+  TYPE_GROUPS,
+  typeQuery,
+  usedIds,
+  WIKIPEDIA_CATEGORIES,
+} from '../lib/wikidata-queries.ts';
+
+const MERIMEE_TARGET = 3000;
+const SUBCLASS_BATCH = 60;
+const ITEM_BATCH = 200;
+const CATEGORY_PAGE_LIMIT = 500;
+const RESTAURANT = 'Q11707';
+const RESTAURANT_LIMIT = 1500;
+
+interface Candidate {
+  lat: number;
+  lng: number;
+  categories: Set<CategoryCode>;
+}
+
+/** Requête 0 : arrête l'import si un identifiant ne désigne pas ce qu'on croit. */
+async function checkIds(): Promise<void> {
+  const rows = await sparql(labelsQuery(usedIds()), 'controle');
+  const labels = new Map(rows.map((row) => [entityId(row.id), row.label]));
+  const expected = Object.assign({}, ...TYPE_GROUPS.map((group) => group.types)) as Record<string, string>;
+  const errors = usedIds().flatMap((id) => {
+    const label = labels.get(id);
+    if (!label) return [`${id} : aucun libellé`];
+    return expected[id] && expected[id] !== label ? [`${id} : « ${label} » au lieu de « ${expected[id]} »`] : [];
+  });
+  if (errors.length > 0) throw new Error(`Identifiants Wikidata à revoir :\n${errors.join('\n')}`);
+  console.log(`[wikidata] ${labels.size} identifiants contrôlés`);
+}
+
+const log = new ImportLog('wikidata');
+const candidates = new Map<string, Candidate>();
+
+function collect(rows: Row[], category: CategoryCode): number {
+  const seen = new Set<string>();
+  for (const row of rows) {
+    const id = entityId(row.item);
+    const lat = parseNumber(row.lat);
+    const lng = parseNumber(row.lng);
+    if (seen.has(id) || lat === null || lng === null) continue;
+    seen.add(id);
+    log.read++;
+    const known = candidates.get(id);
+    if (known) {
+      known.categories.add(category);
+      log.deduplicated++;
+    } else {
+      candidates.set(id, { lat, lng, categories: new Set([category]) });
+    }
+  }
+  return seen.size;
+}
+
+async function collectCategories(): Promise<void> {
+  for (const [category, names] of Object.entries(WIKIPEDIA_CATEGORIES) as [CategoryCode, readonly string[]][]) {
+    for (const name of names) {
+      const pages = (await sparql(categoryQuery(name), 'categorie')).flatMap((row) => (row.item ? entityId(row.item) : [])).sort();
+      const count = pages.length > 0 ? collect(await sparql(inFranceQuery(pages), 'categorie-france'), category) : 0;
+      const warning = pages.length >= CATEGORY_PAGE_LIMIT ? ' (vérifier la pagination)' : '';
+      console.log(`[wikidata] ${category} | catégorie « ${name} » : ${count} lieux sur ${pages.length} pages${warning}`);
+    }
+  }
+}
+
+async function collectTypes(): Promise<void> {
+  for (const { category, types, filter, exact } of TYPE_GROUPS) {
+    for (const [type, label] of Object.entries(types)) {
+      const classes = exact ? [type] : (await sparql(subclassesQuery(type), 'sous-types')).map((row) => entityId(row.classe)).sort();
+      const rows = await sparqlBatches(classes, SUBCLASS_BATCH, (batch) => typeQuery(batch, filter), 'type');
+      const count = collect(rows, category);
+      console.log(`[wikidata] ${category} | ${label} : ${count}`);
+      if (type === RESTAURANT && count > RESTAURANT_LIMIT) {
+        console.warn(`[wikidata] ATTENTION : ${count} restaurants, au-delà de ${RESTAURANT_LIMIT} il faut un critère de plus`);
+      }
+    }
+  }
+}
+
+/** Requête 6 : les monuments les plus traduits d'abord. */
+async function selectMerimee(): Promise<MerimeeSelection[]> {
+  const known = new Set((await readNormalized('merimee', normalizedPlace)).map((place) => place.source_id));
+  const rows = (await sparql(merimeeQuery, 'merimee'))
+    .map((row) => ({ merimee_id: row.merimee ?? '', wikidata_id: entityId(row.item), sitelinks: Number(row.liens) }))
+    .filter((row) => known.has(row.merimee_id))
+    .sort((a, b) => b.sitelinks - a.sitelinks || a.wikidata_id.localeCompare(b.wikidata_id) || a.merimee_id.localeCompare(b.merimee_id));
+  // Une notice citée par deux éléments Wikidata revient au plus traduit des deux.
+  const notices = [...Map.groupBy(rows, (row) => row.merimee_id).values()].flatMap(([best]) => (best ? [best] : []));
+  // Un même monument peut réunir plusieurs notices : on compte les monuments, pas les notices.
+  const monuments = [...new Set(notices.map((row) => row.wikidata_id))];
+  const kept = new Set(monuments.slice(0, MERIMEE_TARGET));
+  const selection = notices.filter((row) => kept.has(row.wikidata_id));
+  console.log(`[wikidata] sélection Mérimée : ${kept.size} monuments (${selection.length} notices) sur ${monuments.length} ayant un article`);
+  return selection;
+}
+
+/** Requêtes 5 et 7. `files` associe à chaque lieu le nom de sa photo. */
+async function loadDetails(ids: readonly string[]): Promise<{ details: WikidataDetails[]; files: Map<string, string> }> {
+  const details = new Map<string, WikidataDetails>();
+  const files = new Map<string, string>();
+  const batches = chunk([...ids].sort(), ITEM_BATCH);
+  for (const batch of batches) {
+    for (const row of await sparql(detailsQuery(batch), 'details')) {
+      const id = entityId(row.item);
+      if (details.has(id)) continue; // plusieurs photos ou sites : on garde la première ligne
+      if (row.image) files.set(id, fileNameOf(row.image));
+      details.set(id, {
+        wikidata_id: id,
+        name: row.nom ? capitalize(row.nom) : null,
+        description: row.description ? capitalize(row.description) : null,
+        lat: parseNumber(row.lat),
+        lng: parseNumber(row.lng),
+        images: [],
+        url_official: safeUrl(row.site),
+        url_wikipedia: row.article ?? null,
+        local_names: [],
+      });
+    }
+    for (const row of await sparql(localNamesQuery(batch), 'noms')) {
+      const origin = row.origine as WikidataDetails['local_names'][number]['origin'];
+      if (row.nom && row.langue) details.get(entityId(row.item))?.local_names.push({ name: row.nom, lang: row.langue, origin });
+    }
+  }
+  return { details: [...details.values()].sort((a, b) => a.wikidata_id.localeCompare(b.wikidata_id)), files };
+}
+
+/** Ajoute à chaque fiche sa photo, avec auteur et licence. */
+async function addImages(details: readonly WikidataDetails[], files: ReadonlyMap<string, string>): Promise<void> {
+  const images = await fetchImages([...files.values()]);
+  for (const detail of details) {
+    const image = images.get(files.get(detail.wikidata_id) ?? '');
+    if (image) detail.images = [image];
+  }
+  const credited = details.filter((detail) => detail.images.length > 0).length;
+  console.log(
+    `[commons] ${credited} photos créditées, ${files.size - credited} écartées sans auteur ou licence, ` +
+      `${details.length - files.size} lieux sans photo`,
+  );
+}
+
+await checkIds();
+await collectCategories();
+await collectTypes();
+const selection = await selectMerimee();
+const unesco = await readNormalized('unesco', normalizedPlace);
+
+const ids = new Set([
+  ...candidates.keys(),
+  ...selection.map((row) => row.wikidata_id),
+  ...unesco.flatMap((place) => place.wikidata_id ?? []),
+]);
+const { details, files } = await loadDetails([...ids]);
+const byId = new Map(details.map((detail) => [detail.wikidata_id, detail]));
+
+const places: NormalizedPlace[] = [];
+for (const [id, { lat, lng, categories }] of candidates) {
+  const detail = byId.get(id);
+  if (!detail?.name) {
+    log.reject('sans_nom_francais');
+    continue;
+  }
+  places.push({
+    source: 'wikidata',
+    source_id: id,
+    name: detail.name,
+    description: detail.description,
+    categories: [...categories].sort(),
+    lat,
+    lng,
+    commune: null,
+    dept: null,
+    wikidata_id: id,
+    url_official: detail.url_official,
+    unesco_year: null,
+  });
+}
+log.inserted = places.length;
+await writeNormalized('wikidata', normalizedPlace, places.sort(bySourceId));
+await writeNormalized('merimee-selection', merimeeSelection, selection);
+await writeNormalized('wikidata-details', wikidataDetails, details);
+console.log(String(log));
+
+// Commons limite fortement le débit : tout le reste est déjà écrit si cette étape est interrompue.
+await addImages(details, files);
+await writeNormalized('wikidata-details', wikidataDetails, details);

@@ -1,0 +1,201 @@
+/** Requêtes Wikidata, numérotées de 0 à 7. */
+import type { CategoryCode } from '@atlas/shared';
+
+/** France, puis les 11 territoires d'outre-mer. */
+const COUNTRIES =
+  'wd:Q142 wd:Q17012 wd:Q17054 wd:Q3769 wd:Q17070 wd:Q17063 wd:Q33788 wd:Q30971 wd:Q35555 wd:Q34617 wd:Q25362 wd:Q126125';
+
+const COORDINATES = `?item wdt:P625 ?coord .
+  BIND(geof:latitude(?coord) AS ?lat) BIND(geof:longitude(?coord) AS ?lng)`;
+
+const FRENCH_ARTICLE = '?article schema:about ?item ; schema:isPartOf <https://fr.wikipedia.org/> .';
+
+const values = (ids: readonly string[]): string => ids.map((id) => `wd:${id}`).join(' ');
+
+/** 0. Libellé de chaque identifiant utilisé. */
+export const labelsQuery = (ids: readonly string[]): string => `SELECT ?id ?label WHERE {
+  VALUES ?id { ${values(ids)} }
+  OPTIONAL { ?id rdfs:label ?label . FILTER(LANG(?label) = "fr") }
+}`;
+
+/** 1. Lieux rangés dans une catégorie de Wikipédia en français. */
+export const WIKIPEDIA_CATEGORIES: Readonly<Partial<Record<CategoryCode, readonly string[]>>> = {
+  legende_mythe: [
+    'Lieu du cycle arthurien',
+    'Lieu réputé habité par des fées',
+    'Lieu réputé habité par une vouivre',
+    'Lieu réputé hanté en France',
+    'Château réputé hanté en France',
+    'Toponyme lié à une légende',
+    'Forêt légendaire',
+    'Lieu de la mythologie basque',
+    'Pont du Diable',
+  ],
+  lieu_memoire: ['Nécropole nationale', 'Haut lieu de la mémoire nationale', 'Tourisme de mémoire en France'],
+  gastronomie: ['Marché couvert en France', 'Marché couvert à Paris', 'Marché de Provence', 'Marché à La Réunion'],
+  site_naturel: ['Grand Site de France'],
+};
+
+/** Le service de Wikidata suit lui-même la pagination de Wikipédia (500 pages par appel). */
+export const categoryQuery = (category: string): string => `SELECT DISTINCT ?item WHERE {
+  SERVICE wikibase:mwapi {
+    bd:serviceParam wikibase:endpoint "fr.wikipedia.org" ;
+                    wikibase:api "Generator" ;
+                    mwapi:generator "categorymembers" ;
+                    mwapi:gcmtitle "Catégorie:${category}" ;
+                    mwapi:gcmtype "page" ;
+                    mwapi:gcmlimit "max" .
+    ?item wikibase:apiOutputItem mwapi:item .
+  }
+}`;
+
+/** Suite de la requête 1, à part pour ne pas dépasser 60 secondes : pays et coordonnées. */
+export const inFranceQuery = (ids: readonly string[]): string => `SELECT DISTINCT ?item ?lat ?lng WHERE {
+  VALUES ?item { ${values(ids)} }
+  VALUES ?pays { ${COUNTRIES} }
+  ?item wdt:P17 ?pays .
+  ${COORDINATES}
+}`;
+
+interface TypeGroup {
+  category: CategoryCode;
+  types: Readonly<Record<string, string>>;
+  /** Vrai : ne prend pas les sous-types. */
+  exact?: boolean;
+  filter?: string;
+}
+
+/** 2, 3 et 4. Lieux par type, avec le libellé attendu de chaque identifiant. */
+export const TYPE_GROUPS: readonly TypeGroup[] = [
+  {
+    category: 'lieu_memoire',
+    types: {
+      Q1241568: 'cimetière militaire',
+      Q152081: 'camp de concentration',
+      Q2935245: "camp d'internement français",
+      Q255595: 'ossuaire',
+    },
+    filter: 'FILTER NOT EXISTS { ?item wdt:P31 wd:Q575759 }', // monuments aux morts communaux
+  },
+  {
+    // Pour Wikidata, un dolmen, un château d'eau ou un cadran solaire est un sous-type de mémorial :
+    // on nomme donc les types voulus, sans leurs sous-types.
+    category: 'lieu_memoire',
+    exact: true,
+    types: {
+      Q5003624: 'mémorial',
+      Q65096167: 'mémorial de la Commonwealth War Graves Commission',
+      Q135645306: 'mémorial du génocide arménien',
+      Q136703445: 'mémorial LGBT',
+      Q1885014: 'monument commémoratif',
+      Q321053: 'cénotaphe',
+      Q1930585: 'colonne de la victoire',
+    },
+    filter: 'FILTER NOT EXISTS { ?item wdt:P31 wd:Q575759 }',
+  },
+  {
+    category: 'megalithe',
+    types: {
+      Q101659: 'dolmen',
+      Q193475: 'menhir',
+      Q1428504: 'allée couverte',
+      Q1193753: 'alignement mégalithique',
+      Q935773: 'cromlech',
+      Q34023: 'tumulus',
+    },
+  },
+  {
+    category: 'gastronomie',
+    types: {
+      Q2080521: 'halle',
+      Q1188480: 'marché aux poissons',
+      Q823196: 'cave coopérative de vinification',
+      Q156362: 'domaine viticole',
+      Q1251750: 'distillerie',
+      Q131734: 'brasserie',
+      Q3088348: 'fromagerie',
+      Q297163: 'moulin à huile',
+      Q762548: 'chocolaterie',
+      Q5159627: 'confiserie',
+      Q11707: 'restaurant',
+    },
+    filter: 'FILTER NOT EXISTS { ?item wdt:P576 ?fermeture }', // établissements disparus
+  },
+  {
+    category: 'site_naturel',
+    types: {
+      Q34038: "chute d'eau",
+      Q35509: 'grotte',
+      Q1435994: 'gouffre',
+      Q55716487: 'aven',
+      Q150784: 'gorge',
+      Q184368: 'cirque',
+      Q8072: 'volcan',
+      Q25391: 'dune',
+      Q811534: 'arbre remarquable',
+      Q46169: 'parc national',
+    },
+  },
+];
+
+/** Sous-types d'un type : cherchés à part, sinon la requête dépasse la limite de 60 secondes. */
+export const subclassesQuery = (type: string): string => `SELECT DISTINCT ?classe WHERE { ?classe wdt:P279* wd:${type} }`;
+
+export const typeQuery = (classes: readonly string[], filter = ''): string => `SELECT DISTINCT ?item ?lat ?lng ?liens WHERE {
+  hint:Query hint:optimizer "None" .  # part du type, pas de tous les lieux de France
+  VALUES ?classe { ${values(classes)} }
+  ?item wdt:P31 ?classe ; wdt:P17 ?pays .
+  VALUES ?pays { ${COUNTRIES} }
+  ${FRENCH_ARTICLE}
+  ?item wikibase:sitelinks ?liens .
+  ${COORDINATES}
+  ${filter}
+}`;
+
+/** 5. Noms en langue régionale. */
+export const localNamesQuery = (ids: readonly string[]): string => `SELECT ?item ?nom ?langue ?origine WHERE {
+  VALUES ?item { ${values(ids)} }
+  {
+    VALUES (?prop ?origine) { (wdt:P1705 "natif") (wdt:P1448 "officiel") (wdt:P1449 "surnom") }
+    ?item ?prop ?nom .
+  } UNION {
+    ?item rdfs:label ?nom . BIND("libelle" AS ?origine)
+  }
+  BIND(LANG(?nom) AS ?langue)
+  FILTER(?langue IN ("br", "oc", "co", "eu", "ca", "gsw", "frp", "pcd", "nrm", "vls",
+                     "gcf", "gcr", "rcf", "swb", "ty", "wls", "fud"))
+  OPTIONAL { ?item rdfs:label ?fr . FILTER(LANG(?fr) = "fr") }
+  FILTER(!BOUND(?fr) || LCASE(STR(?nom)) != LCASE(STR(?fr)))
+}`;
+
+/** 6. Monuments historiques ayant un article en français, avec leur nombre de langues. */
+export const merimeeQuery = `SELECT ?item ?merimee ?liens WHERE {
+  ?item wdt:P380 ?merimee ; wikibase:sitelinks ?liens .
+  FILTER(STRSTARTS(?merimee, "PA"))
+  ${FRENCH_ARTICLE}
+}`;
+
+/** 7. Contenu des fiches. */
+export const detailsQuery = (ids: readonly string[]): string => `SELECT ?item ?nom ?description ?image ?site ?article ?lat ?lng WHERE {
+  VALUES ?item { ${values(ids)} }
+  OPTIONAL { ?item rdfs:label ?nom . FILTER(LANG(?nom) = "fr") }
+  OPTIONAL { ?item schema:description ?description . FILTER(LANG(?description) = "fr") }
+  OPTIONAL { ?item wdt:P18 ?image }
+  OPTIONAL { ?item wdt:P856 ?site }
+  OPTIONAL { ?item wdt:P625 ?coord .
+             BIND(geof:latitude(?coord) AS ?lat) BIND(geof:longitude(?coord) AS ?lng) }
+  OPTIONAL { ?article schema:about ?item ; schema:isPartOf <https://fr.wikipedia.org/> }
+}`;
+
+/** Tous les identifiants cités par les requêtes, pour le contrôle 0. */
+export function usedIds(): string[] {
+  const queries = [
+    ...TYPE_GROUPS.map((group) => typeQuery(Object.keys(group.types), group.filter)),
+    inFranceQuery(['Q142']),
+    subclassesQuery('Q142'),
+    localNamesQuery(['Q142']),
+    merimeeQuery,
+    detailsQuery(['Q142']),
+  ].join('\n');
+  return [...new Set([...queries.matchAll(/\bwdt?:([PQ]\d+)/g)].map((match) => match[1] ?? ''))].sort();
+}

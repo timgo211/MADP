@@ -252,6 +252,13 @@ export const famousMonumentsQuery = `SELECT DISTINCT ?item ?lat ?lng ?liens WHER
   ${COORDINATES}
 }`;
 
+/** 8 ter. Parmi ces éléments, ceux qui sont monuments historiques. */
+export const protectedAmongQuery = (ids: readonly string[]): string => `SELECT DISTINCT ?item WHERE {
+  VALUES ?item { ${values(ids)} }
+  { VALUES ?protection { wd:Q10387684 wd:Q10387575 } ?item wdt:P1435 ?protection }
+  UNION { ?item wdt:P380 ?merimee . FILTER(STRSTARTS(?merimee, "PA")) }
+}`;
+
 /** 8 bis. Parmi eux, les châteaux et châteaux forts. */
 export const castlesAmongQuery = (ids: readonly string[]): string => `SELECT DISTINCT ?item WHERE {
   VALUES ?item { ${values(ids)} }
@@ -304,6 +311,7 @@ export function usedIds(): string[] {
     merimeeQuery,
     famousMonumentsQuery,
     castlesAmongQuery(['Q142']),
+    protectedAmongQuery(['Q142']),
     ...Object.values(OVERSEAS_TYPES).flatMap((types) => Object.keys(types).map(subclassesQuery)),
     overseasQuery([0, 0, 0, 0]),
     overseasMerimeeQuery,

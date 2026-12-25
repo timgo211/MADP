@@ -1,6 +1,6 @@
 import { CATEGORIES, type CategoryCode, type PlaceImage } from '@atlas/shared';
-import { Castle, ChevronDown, ExternalLink, Heart, ImageOff, X } from 'lucide-react';
-import { useState } from 'react';
+import { Castle, ChevronDown, ExternalLink, Heart, ImageOff, RotateCw, X } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import { ItineraryButton } from '../itineraries/ItineraryButton.tsx';
 import { cn } from '../lib/cn.ts';
 import { useAtlas } from '../store/atlas.ts';
@@ -37,7 +37,7 @@ export function PlacePanel({ id }: { id: string }) {
 
   return (
     <article key={id} className="pb-6">
-      {image ? <Photo key={image.url} image={image} name={summary.name} category={summary.category} /> : place && <NoPhoto category={summary.category} text="Pas de photo libre de droits" />}
+      {image ? <Photo key={image.url} image={image} name={summary.name} category={summary.category} /> : place && <NoPhoto category={summary.category} />}
       <div className="space-y-5 px-5 pt-4">
         <header className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
@@ -94,29 +94,48 @@ export function PlacePanel({ id }: { id: string }) {
 }
 
 /** Même place que la photo, en plus bas : une absence assumée, pas une image cassée. */
-function NoPhoto({ category, text }: { category: CategoryCode; text: string }) {
-  const Icon = category === 'chateau' ? Castle : ImageOff;
+function PhotoSlot({ category, children }: { category: CategoryCode; children: ReactNode }) {
   return (
-    <div className="flex h-24 items-center justify-center gap-2 border-b border-ink/10 text-[13px] text-ink/60" style={{ background: `color-mix(in srgb, ${CATEGORIES[category].color} 14%, var(--color-paper))` }}>
-      <Icon aria-hidden className={category === 'chateau' ? 'size-7' : 'size-4'} style={category === 'chateau' ? { color: CATEGORIES.chateau.color } : undefined} strokeWidth={1.5} />
-      {text}
+    <div className="flex h-24 items-center justify-center gap-2.5 border-b border-ink/10 text-[13px] text-ink/65" style={{ background: `color-mix(in srgb, ${CATEGORIES[category].color} 14%, var(--color-paper))` }}>
+      {children}
     </div>
   );
 }
 
+/** Aucune photo libre connue pour ce lieu : c'est définitif. */
+function NoPhoto({ category }: { category: CategoryCode }) {
+  return (
+    <PhotoSlot category={category}>
+      {category === 'chateau' ? <Castle aria-hidden className="size-7" style={{ color: CATEGORIES.chateau.color }} strokeWidth={1.5} /> : <ImageOff aria-hidden className="size-4" />}
+      Pas de photo pour ce lieu
+    </PhotoSlot>
+  );
+}
+
+/** Une photo plus petite que la vignette demandée n'a pas de vignette : on descend d'une taille, jamais l'original, trop lourd. */
+const WIDTHS = [960, 500, 250] as const;
+
 function Photo({ image, name, category }: { image: PlaceImage; name: string; category: CategoryCode }) {
-  // Une photo plus petite que la vignette demandée n'a pas de vignette : on tente la petite, jamais l'original, trop lourd.
-  const [attempt, setAttempt] = useState<'full' | 'small' | 'none'>('full');
-  if (attempt === 'none') return <NoPhoto category={category} text="La photo n'a pas pu être chargée" />;
+  const [attempt, setAttempt] = useState(0);
+  const width = WIDTHS[attempt];
+  if (!width) {
+    return (
+      <PhotoSlot category={category}>
+        <span role="status">Photo indisponible</span>
+        <Button size="sm" onClick={() => setAttempt(0)}><RotateCw aria-hidden />Réessayer</Button>
+      </PhotoSlot>
+    );
+  }
   return (
     <figure>
       <img
-        src={thumbnail(image, attempt === 'small' ? 500 : 960)}
-        srcSet={attempt === 'small' ? undefined : `${thumbnail(image, 500)} 500w, ${thumbnail(image, 960)} 960w`}
+        key={width}
+        src={thumbnail(image, width)}
+        srcSet={width === 960 ? `${thumbnail(image, 500)} 500w, ${thumbnail(image, 960)} 960w` : undefined}
         sizes="(min-width: 900px) 400px, 100vw"
         alt={name}
         crossOrigin="anonymous"
-        onError={() => setAttempt(attempt === 'full' ? 'small' : 'none')}
+        onError={() => setAttempt(attempt + 1)}
         className="h-52 w-full bg-ink/10 object-cover"
       />
       <figcaption className="truncate px-5 pt-1.5 text-xs text-ink/60">

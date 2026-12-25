@@ -169,8 +169,6 @@ export function combine(
   const local = pickLocalName(detail?.local_names ?? [], main.dept);
 
   const categories = new Set<CategoryCode>(sorted.flatMap((place) => place.categories));
-  // Un château protégé a sa catégorie : il ne compte pas aussi parmi les monuments historiques.
-  if (categories.has('chateau')) categories.delete('monument_historique');
   const list = [...categories].sort();
   // Les titres de Mérimée et de Muséofile sont souvent génériques (« Église », « Musée historique ») : le libellé Wikidata est plus parlant.
   const name = (['merimee', 'museofile'].includes(main.source) ? detail?.name : null) ?? (main.source === 'merimee' ? precise(main) : main.name);

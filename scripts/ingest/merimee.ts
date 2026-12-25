@@ -56,7 +56,7 @@ for (const row of rows) {
     source_id: id,
     name: capitalize(name),
     description: truncate(row.Historique.replace(/\s+/g, ' ').trim(), 800) || null,
-    categories: [castle ? 'chateau' : 'monument_historique'],
+    categories: castle ? ['chateau', 'monument_historique'] : ['monument_historique'],
     lat: position?.lat ?? null,
     lng: position?.lng ?? null,
     commune: row.Commune_forme_editoriale.trim() || null,

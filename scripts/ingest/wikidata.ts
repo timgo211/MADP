@@ -33,6 +33,7 @@ import {
   merimeeItemsQuery,
   merimeeQuery,
   OVERSEAS_TYPES,
+  protectedAmongQuery,
   overseasMerimeeQuery,
   overseasQuery,
   subclassesQuery,
@@ -147,8 +148,17 @@ async function collectFamousMonuments(selection: readonly MerimeeSelection[]): P
   const rows = (await sparql(famousMonumentsQuery, 'monuments-celebres')).filter((row) => !selected.has(entityId(row.item)));
   const castles = new Set((await sparql(castlesAmongQuery(rows.map((row) => entityId(row.item)).sort()), 'chateaux-celebres')).map((row) => entityId(row.item)));
   const isCastle = (row: Row): boolean => castles.has(entityId(row.item));
-  const counts = [collect(rows.filter(isCastle), 'chateau'), collect(rows.filter((row) => !isCastle(row)), 'monument_historique')];
-  console.log(`[wikidata] monuments célèbres hors sélection Mérimée : ${counts[0]} châteaux, ${counts[1]} autres`);
+  const total = collect(rows, 'monument_historique');
+  console.log(`[wikidata] monuments célèbres hors sélection Mérimée : ${total}, dont ${collect(rows.filter(isCastle), 'chateau')} châteaux`);
+}
+
+/** Requête 8 ter : un dolmen classé est aussi un monument historique. */
+async function collectProtectedMegaliths(): Promise<void> {
+  const megaliths = [...candidates].filter(([, { categories }]) => categories.has('megalithe')).map(([id]) => id).sort();
+  const rows = await sparqlBatches(megaliths, ITEM_BATCH, protectedAmongQuery, 'megalithes-proteges');
+  const found = new Set(rows.map((row) => entityId(row.item)));
+  for (const id of found) candidates.get(id)?.categories.add('monument_historique');
+  console.log(`[wikidata] mégalithes protégés : ${found.size} sur ${megaliths.length}`);
 }
 
 /** Requête 6 : les monuments les plus traduits d'abord. */
@@ -242,6 +252,7 @@ async function addImages(details: readonly WikidataDetails[], files: ReadonlyMap
 await checkIds();
 await collectCategories();
 await collectTypes();
+await collectProtectedMegaliths();
 await collectOverseas();
 const selection = await selectMerimee();
 await collectFamousMonuments(selection);

@@ -25,7 +25,7 @@ export const CATEGORIES: Readonly<Record<CategoryCode, { label: string; singular
   site_naturel: { label: 'Sites naturels', singular: 'Site naturel', color: '#3F6B4F' },
   gastronomie: { label: 'Gastronomie', singular: 'Gastronomie', color: '#8A8738' },
   musee: { label: 'Musées', singular: 'Musée', color: '#2F4E73' },
-  chateau: { label: 'Châteaux', singular: 'Château', color: '#6B67A3' },
+  chateau: { label: 'Châteaux', singular: 'Château', color: '#9A6BB0' },
   art_et_histoire: { label: "Villes d'art et d'histoire", singular: "Ville d'art et d'histoire", color: '#C4785F' },
   site_classe: { label: 'Sites classés', singular: 'Site classé', color: '#3F6B4F' },
   monument_historique: { label: 'Monuments historiques', singular: 'Monument historique', color: '#9C3F2E' },

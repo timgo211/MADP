@@ -1,14 +1,15 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { PlaceSummary } from '@atlas/shared';
-import { AttributionControl, Map as MapLibreMap, Marker, setWorkerUrl, type GeoJSONSource, type MapGeoJSONFeature } from 'maplibre-gl';
+import { AttributionControl, LngLatBounds, Map as MapLibreMap, Marker, setWorkerUrl, type GeoJSONSource, type MapGeoJSONFeature } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { coordinatesOf, useItineraries } from '../itineraries/store.ts';
 import { useIsDesktop } from '../lib/useMediaQuery.ts';
 import { useAtlas } from '../store/atlas.ts';
 import { matches, useFilters } from '../store/filters.ts';
 import { useUi } from '../store/ui.ts';
 import { departmentBubbles, regionBubbles, type Bubble } from './groups.ts';
-import { DEPARTMENT_MAX_ZOOM, mapStyle, PLACES_SOURCE, REGION_MAX_ZOOM } from './style.ts';
+import { DEPARTMENT_MAX_ZOOM, mapStyle, PLACES_SOURCE, REGION_MAX_ZOOM, ROUTE_SOURCE } from './style.ts';
 
 setWorkerUrl(workerUrl);
 
@@ -52,7 +53,8 @@ export function AtlasMap() {
 
   const { places, regions, departments } = useAtlas();
   const { categories, scheme, region, dept } = useFilters();
-  const { selectedId, select, target, flyTo } = useUi();
+  const { selectedId, select, target, frame, flyTo } = useUi();
+  const itinerary = useItineraries(({ itineraries, currentId }) => (currentId ? itineraries[currentId] : undefined));
 
   const visible = useMemo(
     () => places.filter((place) => matches(place, { categories, scheme, region, dept })),
@@ -137,6 +139,31 @@ export function AtlasMap() {
   useEffect(() => {
     if (map && target) map.flyTo({ center: [target.lng, target.lat], zoom: target.zoom, speed: 1.6 });
   }, [map, target]);
+
+  useEffect(() => {
+    const [first, ...rest] = frame?.points ?? [];
+    if (!map || !first) return;
+    const bounds = rest.reduce((box, point) => box.extend(point), new LngLatBounds(first, first));
+    map.fitBounds(bounds, { padding: { top: 60, right: 50, bottom: 130, left: 50 }, maxZoom: 13, duration: 900 });
+  }, [map, frame]);
+
+  // Itinéraire ouvert : tracé et étapes numérotées.
+  useEffect(() => {
+    if (!map) return;
+    const stops = coordinatesOf(itinerary?.stops ?? []);
+    const line = itinerary?.geometry ?? stops;
+    void map.getSource<GeoJSONSource>(ROUTE_SOURCE)?.setData({
+      type: 'FeatureCollection',
+      features: line.length < 2 ? [] : [{ type: 'Feature', geometry: { type: 'LineString', coordinates: line }, properties: {} }],
+    });
+    const markers = stops.map((point, index) => {
+      const element = document.createElement('div');
+      element.className = 'atlas-stop';
+      element.textContent = String(index + 1);
+      return new Marker({ element }).setLngLat(point).addTo(map);
+    });
+    return () => markers.forEach((marker) => marker.remove());
+  }, [map, itinerary, places]);
 
   // Lieu choisi : pin agrandi, recentré dans la partie que la fiche ne cache pas.
   useEffect(() => {

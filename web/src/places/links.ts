@@ -1,8 +1,11 @@
 import type { Place, PlaceImage } from '@atlas/shared';
 
-/** Largeurs de vignettes que Wikimedia garde en cache. */
+/** Vignette Wikimedia. 500 et 960 font partie des largeurs que Wikimedia garde en cache. */
 export const thumbnail = ({ url }: PlaceImage, width: 500 | 960): string =>
-  `https://commons.wikimedia.org/wiki/Special:FilePath/${url.slice(url.lastIndexOf('/') + 1)}?width=${width}`;
+  url.replace(/^(https:\/\/upload\.wikimedia\.org\/wikipedia\/[^/]+)\/(.*\/)([^/]+)$/, (_match, base: string, folder: string, file: string) => {
+    const suffix = /\.(svg|tiff?)$/i.test(file) ? (/svg$/i.test(file) ? '.png' : '.jpg') : '';
+    return `${base}/thumb/${folder}${file}/${width}px-${file}${suffix}`;
+  });
 
 const SOURCES: Record<string, { label: string; url: (id: string) => string }> = {
   unesco: { label: 'UNESCO', url: (id) => `https://whc.unesco.org/fr/list/${id}` },

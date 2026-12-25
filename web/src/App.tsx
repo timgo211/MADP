@@ -1,43 +1,77 @@
-import { LocateFixed, Search, SlidersHorizontal } from 'lucide-react';
+import { Gem, LocateFixed, Map as MapIcon, Route, Search, SlidersHorizontal, WifiOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { ItinerariesPanel } from './itineraries/ItinerariesPanel.tsx';
+import { useItineraries } from './itineraries/store.ts';
 import { cn } from './lib/cn.ts';
+import { useIsOnline } from './lib/offline.ts';
 import { useIsDesktop } from './lib/useMediaQuery.ts';
 import { AtlasMap } from './map/AtlasMap.tsx';
 import { OverseasBar } from './map/OverseasBar.tsx';
+import { MinePanel } from './mine/MinePanel.tsx';
 import { FiltersPanel } from './places/FiltersPanel.tsx';
 import { PlacePanel } from './places/PlacePanel.tsx';
 import { SearchDialog } from './places/SearchDialog.tsx';
 import { useAtlas } from './store/atlas.ts';
 import { activeCount, useFilters } from './store/filters.ts';
 import { useFlags } from './store/flags.ts';
-import { useUi } from './store/ui.ts';
+import { useUi, type Tab } from './store/ui.ts';
 import { Button } from './ui/button.tsx';
+import { FloatingSheet } from './ui/floating-sheet.tsx';
 import { Sheet } from './ui/sheet.tsx';
+
+const TABS: { value: Tab; label: string; Icon: typeof Gem }[] = [
+  { value: 'map', label: 'Carte', Icon: MapIcon },
+  { value: 'itineraries', label: 'Itinéraires', Icon: Route },
+  { value: 'mine', label: 'Mes Pépites', Icon: Gem },
+];
 
 export function App() {
   const isDesktop = useIsDesktop();
   const { status, load } = useAtlas();
   const loadFlags = useFlags((state) => state.load);
-  const { selectedId, select, filtersOpen, setFiltersOpen, setSearchOpen } = useUi();
+  const loadItineraries = useItineraries((state) => state.load);
+  const isOnline = useIsOnline();
+  const { tab, setTab, selectedId, select, filtersOpen, setFiltersOpen, setSearchOpen } = useUi();
   const filterCount = useFilters(activeCount);
   const [columnOpen, setColumnOpen] = useState(true);
 
   useEffect(() => {
     void load();
     void loadFlags();
-  }, [load, loadFlags]);
+    void loadItineraries();
+  }, [load, loadFlags, loadItineraries]);
+
+  // De retour en ligne, un chargement raté est retenté.
+  useEffect(() => {
+    if (isOnline && status === 'error') void load();
+  }, [isOnline]);
+
+  const openTab = (next: Tab) => {
+    setTab(next);
+    setColumnOpen(true);
+    if (!isDesktop) select(null);
+  };
+  const page = tab === 'itineraries' ? <ItinerariesPanel /> : tab === 'mine' ? <MinePanel /> : null;
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
       <header className="z-20 flex h-14 shrink-0 items-center gap-2 border-b border-ink/15 bg-paper pr-2 pl-4 pt-[env(safe-area-inset-top)] box-content">
-        <h1 className="flex-1 truncate font-serif text-xl">Mon Atlas des Pépites</h1>
+        <h1 className="min-w-0 flex-1 truncate font-serif text-xl">Mon Atlas des Pépites</h1>
+        {isDesktop && <Tabs current={tab} onOpen={openTab} />}
         <Button variant="ghost" size="icon" aria-label="Rechercher un lieu" onClick={() => setSearchOpen(true)}><Search aria-hidden className="size-5!" /></Button>
       </header>
 
-      <div className="flex min-h-0 flex-1">
+      {!isOnline && (
+        <p role="status" className="z-20 flex shrink-0 items-center justify-center gap-2 bg-ink px-4 py-1.5 text-sm text-paper">
+          <WifiOff aria-hidden className="size-4" />
+          Hors ligne : tes notes sont gardées ici
+        </p>
+      )}
+
+      <div className="relative flex min-h-0 flex-1">
         {isDesktop && (
-          <aside inert={!columnOpen} className={cn('shrink-0 overflow-x-hidden overflow-y-auto border-r border-ink/15 bg-paper transition-[width] duration-300', columnOpen ? 'w-80' : 'w-0 border-r-0')}>
-            <div className="w-80"><FiltersPanel /></div>
+          <aside inert={!columnOpen} className={cn('shrink-0 overflow-x-hidden overflow-y-auto border-r border-ink/15 bg-paper transition-[width] duration-300', columnOpen ? (page ? 'w-96' : 'w-80') : 'w-0 border-r-0')}>
+            {page ? <div className="w-96">{page}</div> : <div className="w-80"><FiltersPanel /></div>}
           </aside>
         )}
         <main className="relative min-w-0 flex-1 overflow-hidden">
@@ -49,7 +83,7 @@ export function App() {
             <div className="pointer-events-none! flex items-end justify-between *:pointer-events-auto">
               <Button className="shadow-md" aria-expanded={isDesktop ? columnOpen : filtersOpen} onClick={() => (isDesktop ? setColumnOpen(!columnOpen) : setFiltersOpen(true))}>
                 <SlidersHorizontal aria-hidden />
-                {isDesktop && columnOpen ? 'Masquer les filtres' : 'Filtres'}
+                {isDesktop && page ? (columnOpen ? 'Masquer le panneau' : 'Afficher le panneau') : isDesktop && columnOpen ? 'Masquer les filtres' : 'Filtres'}
                 {filterCount > 0 && <span className="rounded-full bg-ink px-1.5 text-xs leading-5 text-paper tabular-nums">{filterCount}</span>}
               </Button>
               <LocateButton />
@@ -66,18 +100,47 @@ export function App() {
             </aside>
           )}
         </main>
+        {!isDesktop && page && <div className="absolute inset-0 z-20 overflow-y-auto overscroll-contain bg-paper">{page}</div>}
       </div>
+
+      {!isDesktop && <Tabs current={tab} onOpen={openTab} bottom />}
 
       {!isDesktop && (
         <>
           <Sheet open={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filtres"><FiltersPanel onDone={() => setFiltersOpen(false)} /></Sheet>
-          <Sheet open={selectedId !== null} onClose={() => select(null)} title="Fiche du lieu" modal={false} className="max-h-[62dvh]">
-            {selectedId && <PlacePanel key={selectedId} id={selectedId} />}
-          </Sheet>
+          {selectedId && (
+            <FloatingSheet onClose={() => select(null)} title="Fiche du lieu">
+              <PlacePanel key={selectedId} id={selectedId} />
+            </FloatingSheet>
+          )}
         </>
       )}
       <SearchDialog />
     </div>
+  );
+}
+
+function Tabs({ current, onOpen, bottom = false }: { current: Tab; onOpen: (tab: Tab) => void; bottom?: boolean }) {
+  return (
+    <nav aria-label="Rubriques" className={cn('flex', bottom ? 'z-20 shrink-0 border-t border-ink/15 bg-paper pb-[env(safe-area-inset-bottom)]' : 'gap-1')}>
+      {TABS.map(({ value, label, Icon }) => (
+        <button
+          key={value}
+          type="button"
+          aria-current={value === current ? 'page' : undefined}
+          onClick={() => onOpen(value)}
+          className={cn(
+            'text-ink/60 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ochre aria-[current=page]:text-ink',
+            bottom
+              ? 'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs'
+              : 'flex min-h-10 items-center gap-2 rounded-full px-3.5 text-sm font-medium hover:bg-ink/6 aria-[current=page]:bg-ink/8',
+          )}
+        >
+          <Icon aria-hidden className={cn(bottom ? 'size-5.5' : 'size-4', value === current && 'text-ochre')} />
+          {label}
+        </button>
+      ))}
+    </nav>
   );
 }
 

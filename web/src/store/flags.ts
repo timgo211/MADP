@@ -46,7 +46,11 @@ export const useFlags = create<FlagsState>((set, get) => ({
     try {
       const db = await localDb();
       if (isEmpty(flag)) await db.delete('flags', placeId);
-      else await db.put('flags', flag);
+      else {
+        await db.put('flags', flag);
+        // Demande au navigateur de ne pas effacer les notes quand la place manque.
+        void navigator.storage?.persist?.();
+      }
       set({ failed: false });
     } catch (error) {
       console.error(error);

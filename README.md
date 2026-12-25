@@ -66,11 +66,19 @@ shared/     types, catégories et codes géographiques communs
 | `CORS_ORIGINS` | Origines autorisées si le site vit sur un autre domaine | aucune |
 | `VITE_API_URL` | Adresse de l'API, lue au moment du build | même origine que le site |
 | `VITE_TILES_URL`, `VITE_TILES_ATTRIBUTION` | Fond de carte et sa mention | OpenStreetMap |
+| `VITE_OSRM_URL` | Calcul des trajets. Le serveur de démonstration ne convient qu'à un usage personnel | serveur public d'OSRM |
 | `ATLAS_USER_AGENT` | Nom envoyé aux API Wikimedia, idéalement avec un contact | nom générique |
+
+## Hors ligne
+
+Après une première visite, l'application s'ouvre sans réseau : liste des lieux, contours, fiches déjà ouvertes, fonds de carte et photos déjà vus. Statuts, avis, notes et itinéraires sont dans IndexedDB, sur l'appareil seulement.
+
+Le mode hors-ligne demande la version finale (`npm run build && npm start`) et une adresse en HTTPS, ou `localhost`.
 
 ## Sources et licences
 
 - Patrimoine mondial : UNESCO, conditions d'usage à revoir avant toute publication.
 - Base Mérimée : ministère de la Culture, Licence Ouverte.
 - Wikidata : CC0. Photos : Wikimedia Commons, auteur et licence enregistrés pour chaque photo.
+- Fond de carte : © contributeurs OpenStreetMap. Descriptions complétées par Wikipédia, CC BY-SA 4.0.
 - Départements : IGN via [france-geojson](https://github.com/gregoiredavid/france-geojson). Collectivités : Natural Earth, domaine public.

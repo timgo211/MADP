@@ -1,6 +1,7 @@
 import { CATEGORIES } from '@atlas/shared';
 import { ExternalLink, Heart, X } from 'lucide-react';
 import { useState } from 'react';
+import { ItineraryButton } from '../itineraries/ItineraryButton.tsx';
 import { cn } from '../lib/cn.ts';
 import { useAtlas } from '../store/atlas.ts';
 import { useFlags } from '../store/flags.ts';
@@ -65,6 +66,7 @@ export function PlacePanel({ id }: { id: string }) {
         {description && <Description key={description} text={description} fromWikipedia={extract !== null} />}
 
         <PersonalNotes placeId={id} />
+        <ItineraryButton placeId={id} />
 
         {place && (
           <footer className="space-y-3 border-t border-ink/15 pt-4 text-sm">
@@ -90,16 +92,18 @@ export function PlacePanel({ id }: { id: string }) {
 }
 
 function Photo({ image, name }: { image: Parameters<typeof thumbnail>[0]; name: string }) {
-  const [broken, setBroken] = useState(false);
-  if (broken) return null;
+  // Une photo plus petite que la vignette demandée n'a pas de vignette : on prend l'original.
+  const [attempt, setAttempt] = useState<'thumbnail' | 'original' | 'none'>('thumbnail');
+  if (attempt === 'none') return null;
   return (
     <figure>
       <img
-        src={thumbnail(image, 960)}
-        srcSet={`${thumbnail(image, 500)} 500w, ${thumbnail(image, 960)} 960w`}
+        src={attempt === 'original' ? image.url : thumbnail(image, 960)}
+        srcSet={attempt === 'original' ? undefined : `${thumbnail(image, 500)} 500w, ${thumbnail(image, 960)} 960w`}
         sizes="(min-width: 900px) 400px, 100vw"
         alt={name}
-        onError={() => setBroken(true)}
+        crossOrigin="anonymous"
+        onError={() => setAttempt(attempt === 'thumbnail' ? 'original' : 'none')}
         className="h-52 w-full bg-ink/10 object-cover"
       />
       <figcaption className="truncate px-5 pt-1.5 text-xs text-ink/60">

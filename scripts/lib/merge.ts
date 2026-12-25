@@ -23,7 +23,7 @@ export interface Reject {
   name: string;
   lat: number | null;
   lng: number | null;
-  reason: 'hors_departement' | 'sans_coordonnees';
+  reason: 'hors_departement' | 'sans_coordonnees' | NonNullable<NormalizedPlace['excluded']>;
 }
 
 export type MergedPlace = Omit<Place, 'id'>;
@@ -52,6 +52,11 @@ export function locate(
   const located: LocatedPlace[] = [];
   const rejects: Reject[] = [];
   for (const place of places) {
+    if (place.excluded) {
+      const { source, source_id, name, lat, lng, excluded: reason } = place;
+      rejects.push({ source, source_id, name, lat, lng, reason });
+      continue;
+    }
     const detail = place.wikidata_id ? details.get(place.wikidata_id) : undefined;
     const known = place.lat !== null && place.lng !== null ? place : detail;
     const lat = known?.lat ?? null;
@@ -125,9 +130,26 @@ export function groupDuplicates(places: readonly LocatedPlace[]): LocatedPlace[]
 /** En dessous, une description ne dit guère plus que le nom : l'introduction de Wikipédia la remplace. */
 const SHORT_DESCRIPTION = 150;
 
-function describe(members: readonly LocatedPlace[], detail: WikidataDetails | undefined, extract: string | undefined): Pick<Place, 'description' | 'description_source'> {
+/** « commune du Mans », « commune d'Albi ». */
+function inCommune(commune: string): string {
+  if (/^Les? /.test(commune)) return `commune ${commune.startsWith('Les') ? 'des' : 'du'} ${commune.replace(/^Les? /, '')}`;
+  return `commune ${/^[AEIOUÉÈÊÎÔ]/i.test(commune) ? "d'" : 'de '}${commune}`;
+}
+
+/** Château sans historique ni article : « Château de Vaux, commune de Fouchères, inscrit MH en 1978. » */
+function castleSummary(name: string, { commune, protection }: LocatedPlace): string {
+  const label = name.replace(/ \([^)]*\)$/, '');
+  return `${[label, commune && inCommune(commune), protection ?? 'protégé au titre des monuments historiques'].filter(Boolean).join(', ')}.`;
+}
+
+function describe(name: string, members: readonly LocatedPlace[], detail: WikidataDetails | undefined, extract: string | undefined): Pick<Place, 'description' | 'description_source'> {
   const own = members.find((place) => place.description);
-  const [description, source] = own ? [own.description, own.source] : [detail?.description ?? null, 'wikidata'];
+  const castle = members.find((place) => place.source === 'merimee' && place.categories.includes('chateau'));
+  const [description, source] = own
+    ? [own.description, own.source]
+    : castle
+      ? [castleSummary(name, castle), castle.source]
+      : [detail?.description ?? null, 'wikidata'];
   if (extract && extract.length > (description?.length ?? 0) && (description?.length ?? 0) < SHORT_DESCRIPTION) {
     return { description: extract, description_source: 'wikipedia' };
   }
@@ -147,15 +169,18 @@ export function combine(
   const local = pickLocalName(detail?.local_names ?? [], main.dept);
 
   const categories = new Set<CategoryCode>(sorted.flatMap((place) => place.categories));
+  // Un château protégé a sa catégorie : il ne compte pas aussi parmi les monuments historiques.
+  if (categories.has('chateau')) categories.delete('monument_historique');
   const list = [...categories].sort();
+  // Les titres de Mérimée et de Muséofile sont souvent génériques (« Église », « Musée historique ») : le libellé Wikidata est plus parlant.
+  const name = (['merimee', 'museofile'].includes(main.source) ? detail?.name : null) ?? (main.source === 'merimee' ? precise(main) : main.name);
 
   return {
-    // Les titres de Mérimée et de Muséofile sont souvent génériques (« Église », « Musée historique ») : le libellé Wikidata est plus parlant.
-    name: (['merimee', 'museofile'].includes(main.source) ? detail?.name : null) ?? (main.source === 'merimee' ? precise(main) : main.name),
+    name,
     name_local: local?.name ?? null,
     name_local_lang: local?.lang ?? null,
     alias: main.alias ?? null,
-    ...describe(sorted, detail, wikidataId ? extracts.get(wikidataId) : undefined),
+    ...describe(name, sorted, detail, wikidataId ? extracts.get(wikidataId) : undefined),
     category: mainCategory(list),
     categories: list,
     lat: main.lat,

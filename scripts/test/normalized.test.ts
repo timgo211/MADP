@@ -30,10 +30,10 @@ describe.each([
     });
     it('a des coordonnées et un département partout, sinon un rejet écrit', async () => {
       const resolver = await DepartmentResolver.load();
-      const rejects = new Set((JSON.parse(await readFile(REJECTS_FILE, 'utf8')) as Reject[]).map((r) => `${r.source}:${r.source_id}`));
+      const rejects = new Set((JSON.parse(await readFile(REJECTS_FILE, 'utf8')) as Reject[]).filter((r) => r.source === source).map((r) => r.source_id));
       const lost = places
         .filter(({ lat, lng }) => lat === null || lng === null || !resolver.resolve(lat, lng))
-        .filter((place) => !rejects.has(`${place.source}:${place.source_id}`));
+        .filter((place) => !rejects.has(place.source_id));
       expect(lost.map((place) => place.name)).toEqual([]);
       expect(rejects.size).toBeLessThan(places.length);
     });
@@ -41,7 +41,7 @@ describe.each([
 });
 
 describe.runIf(present('merimee') && present('merimee-selection'))('merimee.json', () => {
-  it('contient chaque notice sélectionnée, avec des coordonnées quelque part', async () => {
+  it('contient chaque notice sélectionnée, avec des coordonnées quelque part ou un rejet écrit', async () => {
     const places = new Map((await readNormalized('merimee', normalizedPlace)).map((place) => [place.source_id, place]));
     const details = new Map((await readNormalized('wikidata-details', wikidataDetails)).map((d) => [d.wikidata_id, d]));
     const selection = await readNormalized('merimee-selection', merimeeSelection);
@@ -50,7 +50,12 @@ describe.runIf(present('merimee') && present('merimee-selection'))('merimee.json
     expect(new Set(mainland.map((row) => row.wikidata_id)).size).toBeGreaterThan(2900);
     expect(selection.length - mainland.length).toBe([...places.keys()].filter(overseas).length);
     const located = (row: MerimeeSelection) => places.get(row.merimee_id)?.lat ?? details.get(row.wikidata_id ?? '')?.lat ?? null;
-    const lost = mainland.filter((row) => located(row) === null);
+    const rejects = new Set((JSON.parse(await readFile(REJECTS_FILE, 'utf8')) as Reject[]).filter((r) => r.source === 'merimee').map((r) => r.source_id));
+    const lost = mainland.filter((row) => located(row) === null && !rejects.has(row.merimee_id));
     expect(lost).toEqual([]);
+    const selected = new Set(selection.map((row) => row.merimee_id));
+    const castles = [...places.values()].filter((place) => place.categories.includes('chateau'));
+    expect(castles.length).toBeGreaterThan(7000);
+    expect(castles.filter((place) => !selected.has(place.source_id))).toEqual([]);
   }, 20_000);
 });

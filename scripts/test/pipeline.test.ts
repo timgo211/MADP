@@ -35,6 +35,19 @@ describe('jointure Mérimée', () => {
   });
 });
 
+describe('description', () => {
+  const intro = 'Le Val sans retour est un lieu de la légende arthurienne, en forêt de Paimpont, où la fée Morgane enferme les amants infidèles.';
+  const describeWith = (description: string | null, extract = intro) =>
+    combine([{ ...place({ description }), lat: 48, lng: -2.28, dept: '56' }], none, new Map([['Q1', extract]]));
+  it('remplace un texte trop court par l’introduction de Wikipédia', () => {
+    expect(describeWith('Vallée bretonne')).toMatchObject({ description: intro, description_source: 'wikipedia' });
+  });
+  it('garde une vraie description, et un texte court plus long que l’introduction', () => {
+    expect(describeWith('x'.repeat(150))).toMatchObject({ description_source: 'wikidata' });
+    expect(describeWith('Vallée bretonne', 'Vallée')).toMatchObject({ description: 'Vallée bretonne' });
+  });
+});
+
 describe('localisation', () => {
   it('complète les coordonnées avec Wikidata', () => {
     const { located } = locate([place({ lat: null, lng: null })], new Map([['Q1', detail({ lat: 47.5, lng: -3 })]]), inMorbihan);

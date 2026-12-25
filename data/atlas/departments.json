@@ -99,12 +99,12 @@
 {"code":"972","name":"Martinique","region_current":"R-02","region_legacy":"L-02","lat":14.653,"lng":-61.019,"count":136},
 {"code":"973","name":"Guyane","region_current":"R-03","region_legacy":"L-03","lat":3.9236,"lng":-53.2353,"count":100},
 {"code":"974","name":"La Réunion","region_current":"R-04","region_legacy":"L-04","lat":-21.1331,"lng":55.5327,"count":280},
-{"code":"975","name":"Saint-Pierre-et-Miquelon","region_current":"C-975","region_legacy":"C-975","lat":46.9516,"lng":-56.3244,"count":35},
+{"code":"975","name":"Saint-Pierre-et-Miquelon","region_current":"C-975","region_legacy":"C-975","lat":46.8545,"lng":-56.3169,"count":35},
 {"code":"976","name":"Mayotte","region_current":"R-06","region_legacy":"L-06","lat":-12.8219,"lng":45.1437,"count":18},
-{"code":"977","name":"Saint-Barthélemy","region_current":"C-977","region_legacy":"C-977","lat":17.9056,"lng":-62.8326,"count":18},
-{"code":"978","name":"Saint-Martin","region_current":"C-978","region_legacy":"C-978","lat":18.0776,"lng":-63.0551,"count":15},
+{"code":"977","name":"Saint-Barthélemy","region_current":"C-977","region_legacy":"C-977","lat":17.9021,"lng":-62.8285,"count":18},
+{"code":"978","name":"Saint-Martin","region_current":"C-978","region_legacy":"C-978","lat":18.0639,"lng":-63.0513,"count":15},
 {"code":"984","name":"Terres australes et antarctiques françaises","region_current":"C-984","region_legacy":"C-984","lat":-49.3109,"lng":69.5012,"count":12},
-{"code":"986","name":"Wallis-et-Futuna","region_current":"C-986","region_legacy":"C-986","lat":-13.2819,"lng":-176.1619,"count":38},
-{"code":"987","name":"Polynésie française","region_current":"C-987","region_legacy":"C-987","lat":-17.6639,"lng":-149.4205,"count":135},
-{"code":"988","name":"Nouvelle-Calédonie","region_current":"C-988","region_legacy":"C-988","lat":-21.3255,"lng":165.487,"count":55}
+{"code":"986","name":"Wallis-et-Futuna","region_current":"C-986","region_legacy":"C-986","lat":-13.2847,"lng":-176.2049,"count":38},
+{"code":"987","name":"Polynésie française","region_current":"C-987","region_legacy":"C-987","lat":-17.6777,"lng":-149.4007,"count":135},
+{"code":"988","name":"Nouvelle-Calédonie","region_current":"C-988","region_legacy":"C-988","lat":-21.326,"lng":165.4909,"count":55}
 ]

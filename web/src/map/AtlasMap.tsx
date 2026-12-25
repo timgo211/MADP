@@ -148,7 +148,7 @@ export function AtlasMap() {
     const [first, ...rest] = frame?.points ?? [];
     if (!map || !first) return;
     const bounds = rest.reduce((box, point) => box.extend(point), new LngLatBounds(first, first));
-    map.fitBounds(bounds, { padding: { top: 60, right: 50, bottom: 130, left: 50 }, maxZoom: 13, duration: 900 });
+    map.fitBounds(bounds, { padding: { top: 60, right: 50, bottom: 200, left: 50 }, maxZoom: 13, duration: 900 });
   }, [map, frame]);
 
   // Itinéraire ouvert : tracé et étapes numérotées.

@@ -6,6 +6,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 const DAY = 24 * 60 * 60;
 
 export default defineConfig({
+  // GitHub Pages sert le site dans un sous-dossier.
+  base: process.env.BASE_PATH ?? '/',
   plugins: [
     react(),
     tailwindcss(),
@@ -44,11 +46,6 @@ export default defineConfig({
             urlPattern: ({ url }) => url.hostname === 'upload.wikimedia.org',
             handler: 'CacheFirst',
             options: { cacheName: 'photos', cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 400, maxAgeSeconds: 90 * DAY, purgeOnQuotaError: true } },
-          },
-          {
-            urlPattern: ({ url }) => url.hostname === 'fr.wikipedia.org',
-            handler: 'StaleWhileRevalidate',
-            options: { cacheName: 'textes', cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 1000 } },
           },
         ],
       },

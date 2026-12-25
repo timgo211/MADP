@@ -28,6 +28,8 @@ export interface PlaceSummary {
 export interface Place extends PlaceSummary {
   name_local_lang: string | null;
   description: string | null;
+  /** Source du texte, à créditer : 'unesco', 'merimee', 'wikipedia', 'wikidata'… */
+  description_source: string | null;
   source: string;
   source_id: string;
   wikidata_id: string | null;

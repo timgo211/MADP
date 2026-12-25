@@ -122,7 +122,23 @@ export function groupDuplicates(places: readonly LocatedPlace[]): LocatedPlace[]
   return result;
 }
 
-export function combine(members: readonly LocatedPlace[], details: ReadonlyMap<string, WikidataDetails>): MergedPlace {
+/** En dessous, une description ne dit guère plus que le nom : l'introduction de Wikipédia la remplace. */
+const SHORT_DESCRIPTION = 150;
+
+function describe(members: readonly LocatedPlace[], detail: WikidataDetails | undefined, extract: string | undefined): Pick<Place, 'description' | 'description_source'> {
+  const own = members.find((place) => place.description);
+  const [description, source] = own ? [own.description, own.source] : [detail?.description ?? null, 'wikidata'];
+  if (extract && extract.length > (description?.length ?? 0) && (description?.length ?? 0) < SHORT_DESCRIPTION) {
+    return { description: extract, description_source: 'wikipedia' };
+  }
+  return { description, description_source: description ? source : null };
+}
+
+export function combine(
+  members: readonly LocatedPlace[],
+  details: ReadonlyMap<string, WikidataDetails>,
+  extracts: ReadonlyMap<string, string> = new Map(),
+): MergedPlace {
   const sorted = members.toSorted((a, b) => sourceRank(a.source) - sourceRank(b.source) || (a.source_id < b.source_id ? -1 : 1));
   const [main] = sorted;
   if (!main) throw new Error('Groupe vide');
@@ -138,7 +154,7 @@ export function combine(members: readonly LocatedPlace[], details: ReadonlyMap<s
     name: (['merimee', 'museofile'].includes(main.source) ? detail?.name : null) ?? (main.source === 'merimee' ? precise(main) : main.name),
     name_local: local?.name ?? null,
     name_local_lang: local?.lang ?? null,
-    description: sorted.find((place) => place.description)?.description ?? detail?.description ?? null,
+    ...describe(sorted, detail, wikidataId ? extracts.get(wikidataId) : undefined),
     category: mainCategory(list),
     categories: list,
     lat: main.lat,

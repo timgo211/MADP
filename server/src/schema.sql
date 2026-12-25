@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS places (
   name_local      TEXT,
   name_local_lang TEXT,
   description     TEXT,
+  description_source TEXT,
   category        TEXT NOT NULL REFERENCES categories(code),
   lat             REAL NOT NULL CHECK (lat BETWEEN -90 AND 90),
   lng             REAL NOT NULL CHECK (lng BETWEEN -180 AND 180),

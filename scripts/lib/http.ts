@@ -12,7 +12,7 @@ if (!process.env.ATLAS_USER_AGENT) {
 const USER_AGENT = process.env.ATLAS_USER_AGENT || 'MonAtlasDesPepites/1.0';
 
 /** Délai minimal entre deux appels, en millisecondes. */
-const MIN_INTERVAL: Record<string, number> = { 'commons.wikimedia.org': 1000 };
+const MIN_INTERVAL: Record<string, number> = { 'commons.wikimedia.org': 1000, 'fr.wikipedia.org': 1000 };
 const throttle = new Throttle(MIN_INTERVAL);
 /** `--refresh` ignore les fichiers déjà téléchargés. */
 const REFRESH = process.argv.includes('--refresh');

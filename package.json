@@ -26,6 +26,7 @@
     "ingest:sites-classes": "npm run sites-classes -w scripts",
     "ingest:museofile": "npm run museofile -w scripts",
     "ingest:wikidata": "npm run wikidata -w scripts",
+    "ingest:wikipedia": "npm run wikipedia -w scripts",
     "merge": "npm run merge -w scripts",
     "export": "npm run export -w scripts",
     "test": "vitest run",

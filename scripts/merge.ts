@@ -5,7 +5,7 @@ import { openDb } from '@atlas/server/db';
 import { DepartmentResolver, type Areas } from './lib/geo.ts';
 import { ImportLog } from './lib/log.ts';
 import { combine, groupDuplicates, joinSelection, locate } from './lib/merge.ts';
-import { merimeeSelection, normalizedPlace, readNormalized, wikidataDetails } from './lib/normalized.ts';
+import { merimeeSelection, normalizedPlace, readNormalized, wikidataDetails, wikipediaExtract } from './lib/normalized.ts';
 import { GEO_DIR, REJECTS_FILE } from './lib/paths.ts';
 import { storePlaces, storeReferences } from './lib/store.ts';
 
@@ -13,7 +13,7 @@ const readAreas = async (file: string): Promise<Areas> => JSON.parse(await readF
 
 const read = (source: string) => readNormalized(source, normalizedPlace);
 
-const [unesco, merimee, wikidata, plus_beaux_villages, petites_cites, art_et_histoire, sites_classes, museofile, selection, detailList, resolver] = await Promise.all([
+const [unesco, merimee, wikidata, plus_beaux_villages, petites_cites, art_et_histoire, sites_classes, museofile, selection, detailList, extractList, resolver] = await Promise.all([
   read('unesco'),
   read('merimee'),
   read('wikidata'),
@@ -24,13 +24,15 @@ const [unesco, merimee, wikidata, plus_beaux_villages, petites_cites, art_et_his
   read('museofile'),
   readNormalized('merimee-selection', merimeeSelection),
   readNormalized('wikidata-details', wikidataDetails),
+  readNormalized('wikipedia', wikipediaExtract),
   DepartmentResolver.load(),
 ]);
 const details = new Map(detailList.map((detail) => [detail.wikidata_id, detail]));
+const extracts = new Map(extractList.map(({ wikidata_id, text }) => [wikidata_id, text]));
 
 const sources = { unesco, merimee: joinSelection(merimee, selection), wikidata, plus_beaux_villages, petites_cites, art_et_histoire, sites_classes, museofile };
 const { located, rejects } = locate(Object.values(sources).flat(), details, (lat, lng) => resolver.resolve(lat, lng));
-const places = groupDuplicates(located).map((members) => combine(members, details));
+const places = groupDuplicates(located).map((members) => combine(members, details, extracts));
 
 const db = openDb();
 storeReferences(db, {

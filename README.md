@@ -28,6 +28,7 @@ Ou étape par étape :
 | `npm run ingest:sites-classes` | Sites classés ou inscrits | `sites_classes.json` |
 | `npm run ingest:museofile` | Musées de France | `museofile.json` |
 | `npm run ingest:wikidata` | Légendes, mégalithes, mémoire, gastronomie, nature, sélection Mérimée, noms régionaux, photos créditées | `data/normalized/wikidata.json`, `merimee-selection.json`, `wikidata-details.json` |
+| `npm run ingest:wikipedia` | Introduction des articles, pour les fiches sans vraie description. Long : Wikipédia limite le débit | `data/normalized/wikipedia.json` |
 | `npm run merge` | Dédoublonnage, départements, régions, base SQLite, puis export du catalogue | `data/atlas.sqlite`, `data/rejects.json`, `data/atlas/` |
 
 - Les téléchargements restent dans `data/raw/`. Pour les refaire : `npm run ingest:unesco -- --refresh`.
@@ -50,15 +51,11 @@ L'application n'a pas besoin de serveur : elle embarque tout le catalogue (`data
 
 ## Mettre en ligne
 
-Le site est statique. Sur Cloudflare Pages, relié au dépôt GitHub :
+Le site est statique. Le workflow `.github/workflows/pages.yml` teste, construit et publie `main` sur GitHub Pages à chaque fusion. Il ne fait rien tant que Pages n'est pas activé : Settings, Pages, Source : « GitHub Actions ». Avec un compte gratuit, GitHub Pages demande un dépôt public.
 
-| Réglage | Valeur |
-| --- | --- |
-| Branche de production | `main` |
-| Commande de build | `npm run build` |
-| Dossier de sortie | `web/dist` |
+Le site est ouvert à qui connaît l'adresse. La balise `noindex` de `web/index.html` demande aux moteurs de recherche de l'ignorer. `robots.txt` ne compte que si le site est à la racine d'un domaine, pas dans un sous-dossier comme `/MADP/`.
 
-Chaque fusion dans `main` publie une nouvelle version. Aucun secret n'est nécessaire en ligne : `ATLAS_USER_AGENT` ne sert qu'aux imports, lancés à la main. Le site est public pour qui a l'adresse ; `web/public/_headers` demande aux moteurs de recherche de l'ignorer.
+Ailleurs, par exemple sur Cloudflare Pages : commande `npm run build`, dossier `web/dist`. Aucun secret n'est nécessaire en ligne : `ATLAS_USER_AGENT` ne sert qu'aux imports, lancés à la main.
 
 ## Vérifier
 
@@ -84,6 +81,7 @@ shared/     types, catégories et codes géographiques communs
 | `ATLAS_DB` | Chemin de la base SQLite | `data/atlas.sqlite` |
 | `VITE_TILES_URL`, `VITE_TILES_ATTRIBUTION` | Fond de carte et sa mention | OpenStreetMap |
 | `VITE_OSRM_URL` | Calcul des trajets. Le serveur de démonstration ne convient qu'à un usage personnel | serveur public d'OSRM |
+| `BASE_PATH` | Sous-dossier du site, avec les deux barres (`/MADP/`), lu au moment du build | `/` |
 | `ATLAS_USER_AGENT` | Nom envoyé aux API Wikimedia, à mettre dans `.env`. Leur règle demande un moyen de contact : `MonAtlasDesPepites/1.0 (contact: xxx@yyy)` | nom générique sans adresse, avec un avertissement |
 
 ## Hors ligne
@@ -96,11 +94,11 @@ Le mode hors-ligne demande la version finale (`npm run build && npm run preview`
 
 ## Sources et licences
 
-- Patrimoine mondial : UNESCO, conditions d'usage à revoir avant toute publication.
+- Patrimoine mondial : descriptions de l'UNESCO sous CC BY-SA 3.0 IGO, créditées dans chaque fiche. Le site du Centre du patrimoine mondial demande une [autorisation écrite](https://whc.unesco.org/en/faq/126) pour republier ses données. Son logo n'est pas utilisé.
 - Base Mérimée : ministère de la Culture, Licence Ouverte.
 - Musées de France (Muséofile) et Petites Cités de Caractère (liste d'août 2023) : Licence Ouverte.
 - Plus Beaux Villages : ODbL. Une base publiée qui les contient doit rester sous ODbL.
 - Villes d'art et d'histoire, sites classés ou inscrits : catégories de Wikipédia, faute de liste nationale ouverte. Ces deux sources sont incomplètes.
 - Wikidata : CC0. Photos : Wikimedia Commons, auteur et licence enregistrés pour chaque photo.
-- Fond de carte : © contributeurs OpenStreetMap. Descriptions complétées par Wikipédia, CC BY-SA 4.0.
-- Départements : IGN via [france-geojson](https://github.com/gregoiredavid/france-geojson). Collectivités : Natural Earth, domaine public.
+- Fond de carte : © contributeurs OpenStreetMap. Descriptions trop courtes remplacées par l'introduction de Wikipédia, CC BY-SA 4.0.
+- Départements : IGN via [france-geojson](https://github.com/gregoiredavid/france-geojson). Collectivités : côtes d'OpenStreetMap (ODbL) via [geo-maps](https://github.com/simonepri/geo-maps), et Natural Earth, domaine public, pour les Terres australes.

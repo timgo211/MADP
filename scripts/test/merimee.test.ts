@@ -47,7 +47,8 @@ describe('châteaux', () => {
   it('est rejeté avec sa raison', () => {
     expect(locate([{ ...castle, excluded: 'detruit' }], new Map(), () => '72')).toMatchObject({ located: [], rejects: [{ source_id: 'PA1', reason: 'detruit' }] });
   });
-  it('ne compte pas aussi parmi les monuments historiques, mais reste UNESCO', () => {
-    expect(merged({ categories: ['chateau', 'monument_historique', 'unesco'] })).toMatchObject({ category: 'unesco', categories: ['chateau', 'unesco'] });
+  it('garde toutes ses catégories, et la teinte des châteaux avant celle des monuments historiques', () => {
+    expect(merged({ categories: ['chateau', 'monument_historique'] })).toMatchObject({ category: 'chateau', categories: ['chateau', 'monument_historique'] });
+    expect(merged({ categories: ['chateau', 'monument_historique', 'unesco'] })).toMatchObject({ category: 'unesco' });
   });
 });

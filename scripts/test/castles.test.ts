@@ -27,8 +27,9 @@ describe.runIf(existsSync(join(ATLAS_DIR, 'details')))('catalogue embarqué', ()
     expect(broken.map((place) => place.name)).toEqual([]);
     expect(castles.some((place) => place.images.length === 0)).toBe(true);
   });
-  it('range les châteaux à part des monuments historiques', () => {
-    expect(castles.filter((place) => place.categories.includes('monument_historique'))).toEqual([]);
+  it('compte aussi chaque château parmi les monuments historiques', () => {
+    expect(castles.filter((place) => !place.categories.includes('monument_historique')).map((place) => place.name)).toEqual([]);
+    expect(castles.some((place) => place.category === 'chateau')).toBe(true);
     expect(castles.some((place) => place.category === 'unesco')).toBe(true);
   });
 });

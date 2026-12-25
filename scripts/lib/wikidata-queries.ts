@@ -239,6 +239,13 @@ export const gardensQuery = `SELECT ?item ?reference ?nom ?lat ?lng ?liens WHERE
   OPTIONAL { ${COORDINATES} }
 }`;
 
+/** 6 quinquies. Lieux français portant un label. */
+export const labelledQuery = (label: string): string => `SELECT ?item ?nom ?lat ?lng ?liens WHERE {
+  ?item wdt:P1435 wd:${label} ; wikibase:sitelinks ?liens .
+  OPTIONAL { ?item rdfs:label ?nom . FILTER(LANG(?nom) = "fr") }
+  ${COORDINATES}
+}`;
+
 /** 7. Contenu des fiches. */
 export const detailsQuery = (ids: readonly string[]): string => `SELECT ?item ?nom ?description ?image ?site ?article ?lat ?lng WHERE {
   VALUES ?item { ${values(ids)} }

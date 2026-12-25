@@ -51,6 +51,12 @@ const SECTIONS: readonly { title: string; sources: readonly Source[] }[] = [
         licenses: [LICENSES.open],
       },
       {
+        name: 'Maisons des Illustres',
+        url: 'https://www.data.gouv.fr/datasets/liste-des-maisons-des-illustres',
+        use: 'Liste et descriptions du label. Ministère de la Culture.',
+        licenses: [LICENSES.open],
+      },
+      {
         name: 'Les Plus Beaux Villages de France',
         url: 'https://www.data.gouv.fr/datasets/les-plus-beaux-villages-de-france-183-communes-labellisees-geolocalisees',
         use: 'Liste des villages publiée par Seavien sur data.gouv.fr. Une base publiée qui la reprend doit rester sous la même licence.',

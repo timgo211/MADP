@@ -12,6 +12,7 @@ const SOURCES: Record<string, { label: string; url: (id: string) => string }> = 
   unesco: { label: 'UNESCO', url: (id) => `https://whc.unesco.org/fr/list/${id}` },
   merimee: { label: 'Base Mérimée', url: (id) => `https://pop.culture.gouv.fr/notice/merimee/${id}` },
   jardins_remarquables: { label: 'Liste des jardins remarquables', url: () => 'https://www.data.gouv.fr/datasets/liste-des-jardins-remarquables' },
+  maisons_des_illustres: { label: 'Liste des Maisons des Illustres', url: () => 'https://www.data.gouv.fr/datasets/liste-des-maisons-des-illustres' },
   museofile: { label: 'Muséofile', url: (id) => `https://pop.culture.gouv.fr/notice/museo/${id}` },
   plus_beaux_villages: { label: 'Les Plus Beaux Villages de France', url: () => 'https://www.les-plus-beaux-villages-de-france.org' },
   petites_cites: { label: 'Petites Cités de Caractère', url: () => 'https://www.petitescitesdecaractere.com' },

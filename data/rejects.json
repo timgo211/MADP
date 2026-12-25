@@ -87,5 +87,10 @@
 {"source":"wikidata","source_id":"Q2935220","name":"Camp Morand","lat":35.8846,"lng":2.7521,"reason":"hors_departement"},
 {"source":"wikidata","source_id":"Q48760396","name":"Camp de Bedeau","lat":34.4952,"lng":-0.8185,"reason":"hors_departement"},
 {"source":"wikidata","source_id":"Q66811868","name":"Fani Maoré","lat":-12.848,"lng":45.4655,"reason":"hors_departement"},
-{"source":"museofile","source_id":"M7042B","name":"Muséum d'histoire naturelle, Lyon","lat":null,"lng":null,"reason":"sans_coordonnees"}
+{"source":"museofile","source_id":"M7042B","name":"Muséum d'histoire naturelle, Lyon","lat":null,"lng":null,"reason":"sans_coordonnees"},
+{"source":"maisons_des_illustres","source_id":"02388066-d384-4a10-b644-8659321c97f6","name":"Hauteville House, Maison d'exil de Victor Hugo","lat":49.451299,"lng":-2.537653,"reason":"hors_departement"},
+{"source":"maisons_des_illustres","source_id":"2aa9ba04-6596-4be5-ab86-a141712372bb","name":"Petite Plaisance","lat":44.288917,"lng":-68.288481,"reason":"hors_departement"},
+{"source":"maisons_des_illustres","source_id":"42814c4f-695d-4314-8293-daa12636ad15","name":"Villa Oasis, jardin Majorelle et musée Pierre Bergé des arts berbères","lat":31.640253569331,"lng":-8.0017108588492,"reason":"hors_departement"},
+{"source":"maisons_des_illustres","source_id":"a8325304-1043-41e3-80fd-46548ddb4a54","name":"Degas House Museum","lat":29.97358,"lng":-90.075242,"reason":"hors_departement"},
+{"source":"maisons_des_illustres","source_id":"ea7de168-9af2-4662-b061-47928e9d140a","name":"Musée-Mémorial Lu Xun","lat":29.983791,"lng":120.613832,"reason":"hors_departement"}
 ]

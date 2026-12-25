@@ -12,8 +12,9 @@
     "web"
   ],
   "scripts": {
-    "dev": "concurrently -k -n api,web -c yellow,blue \"npm run dev -w server\" \"npm run dev -w web\"",
+    "dev": "npm run dev -w web",
     "build": "npm run build -w web",
+    "preview": "npm run preview -w web",
     "start": "npm run start -w server",
     "ingest": "npm run ingest -w scripts",
     "ingest:geo": "npm run geo -w scripts",
@@ -25,7 +26,9 @@
     "ingest:sites-classes": "npm run sites-classes -w scripts",
     "ingest:museofile": "npm run museofile -w scripts",
     "ingest:wikidata": "npm run wikidata -w scripts",
+    "ingest:wikipedia": "npm run wikipedia -w scripts",
     "merge": "npm run merge -w scripts",
+    "export": "npm run export -w scripts",
     "test": "vitest run",
     "typecheck": "tsc -p shared && tsc -p scripts && tsc -p server && tsc -p web"
   },

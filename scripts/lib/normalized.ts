@@ -14,6 +14,7 @@ export const normalizedPlace = z.object({
   source: text,
   source_id: text,
   name: text,
+  alias: text.optional(),
   description: text.nullable(),
   categories: z.array(z.enum(CATEGORY_CODES)).min(1),
   lat: lat.nullable(),
@@ -30,7 +31,8 @@ export type NormalizedPlace = z.infer<typeof normalizedPlace>;
 /** Requête 6 : les monuments Mérimée à garder, du plus traduit au moins traduit. */
 export const merimeeSelection = z.object({
   merimee_id: text,
-  wikidata_id: wikidataId,
+  /** Nul pour une notice d'outre-mer absente de Wikidata. */
+  wikidata_id: wikidataId.nullable(),
   sitelinks: z.number().int(),
 });
 export type MerimeeSelection = z.infer<typeof merimeeSelection>;
@@ -56,6 +58,9 @@ export const wikidataDetails = z.object({
   local_names: z.array(z.object({ name: text, lang: text, origin: z.enum(['natif', 'officiel', 'surnom', 'libelle']) })),
 });
 export type WikidataDetails = z.infer<typeof wikidataDetails>;
+
+export const wikipediaExtract = z.object({ wikidata_id: wikidataId, text });
+export type WikipediaExtract = z.infer<typeof wikipediaExtract>;
 
 /** Contrôle puis écrit data/normalized/<file>.json, une ligne par entrée. */
 export async function writeNormalized<T>(file: string, schema: z.ZodType<T>, rows: readonly T[]): Promise<void> {

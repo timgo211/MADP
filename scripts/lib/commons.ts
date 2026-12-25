@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { PlaceImage } from '@atlas/shared';
+import { creditOf } from './credits.ts';
 import { cached, fetchText } from './http.ts';
 import { RAW_DIR } from './paths.ts';
 import { chunk, shortHash } from './sparql.ts';
@@ -34,7 +35,7 @@ export function toImage(page: CommonsPage): PlaceImage | null {
   if (!author || !license) return null;
   return {
     url: info.url.replace(/\?.*$/, ''),
-    author: truncate(author, 160),
+    author: truncate(creditOf(author), 160),
     license,
     license_url: safeUrl(LicenseUrl?.value),
     page: info.descriptionurl,

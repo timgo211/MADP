@@ -39,7 +39,7 @@ export function joinSelection(merimee: readonly NormalizedPlace[], selection: re
   const selected = new Map(selection.map((row) => [row.merimee_id, row.wikidata_id]));
   return merimee.flatMap((place) => {
     const wikidataId = selected.get(place.source_id);
-    return wikidataId ? [{ ...place, wikidata_id: wikidataId }] : [];
+    return wikidataId === undefined ? [] : [{ ...place, wikidata_id: wikidataId }];
   });
 }
 
@@ -73,6 +73,14 @@ function distanceKm(a: LocatedPlace, b: LocatedPlace): number {
   return Math.hypot(x, (b.lat - a.lat) * rad) * 6371;
 }
 
+const hasMerimee = (members: readonly LocatedPlace[]): boolean => members.some(({ source }) => source === 'merimee');
+
+/** « Église » ou « Hôtel de Ville » ne dit pas où : on ajoute la commune. */
+function precise({ name, commune }: LocatedPlace): string {
+  const generic = !/\p{Lu}/u.test(name.slice(1).replace(/\b(Ville|Justice|Sous-Préfet)\b/g, ''));
+  return generic && commune ? `${name} (${commune})` : name;
+}
+
 /** Regroupe les notices d'un même lieu : par identifiant Wikidata, puis par nom et proximité. */
 export function groupDuplicates(places: readonly LocatedPlace[]): LocatedPlace[][] {
   const groups: { wikidataId: string | null; members: LocatedPlace[] }[] = [];
@@ -98,6 +106,8 @@ export function groupDuplicates(places: readonly LocatedPlace[]): LocatedPlace[]
           name !== '' &&
           // Deux éléments Wikidata distincts sont deux lieux distincts, même voisins.
           !(other.wikidataId && group.wikidataId) &&
+          // Deux notices Mérimée aussi : « Maison » et « Maison », dans la même rue.
+          !(hasMerimee(other.members) && hasMerimee(group.members)) &&
           other.members.some((a) => group.members.some((b) => distanceKm(a, b) <= SAME_PLACE_KM)),
       );
       if (twin) {
@@ -112,7 +122,23 @@ export function groupDuplicates(places: readonly LocatedPlace[]): LocatedPlace[]
   return result;
 }
 
-export function combine(members: readonly LocatedPlace[], details: ReadonlyMap<string, WikidataDetails>): MergedPlace {
+/** En dessous, une description ne dit guère plus que le nom : l'introduction de Wikipédia la remplace. */
+const SHORT_DESCRIPTION = 150;
+
+function describe(members: readonly LocatedPlace[], detail: WikidataDetails | undefined, extract: string | undefined): Pick<Place, 'description' | 'description_source'> {
+  const own = members.find((place) => place.description);
+  const [description, source] = own ? [own.description, own.source] : [detail?.description ?? null, 'wikidata'];
+  if (extract && extract.length > (description?.length ?? 0) && (description?.length ?? 0) < SHORT_DESCRIPTION) {
+    return { description: extract, description_source: 'wikipedia' };
+  }
+  return { description, description_source: description ? source : null };
+}
+
+export function combine(
+  members: readonly LocatedPlace[],
+  details: ReadonlyMap<string, WikidataDetails>,
+  extracts: ReadonlyMap<string, string> = new Map(),
+): MergedPlace {
   const sorted = members.toSorted((a, b) => sourceRank(a.source) - sourceRank(b.source) || (a.source_id < b.source_id ? -1 : 1));
   const [main] = sorted;
   if (!main) throw new Error('Groupe vide');
@@ -125,10 +151,11 @@ export function combine(members: readonly LocatedPlace[], details: ReadonlyMap<s
 
   return {
     // Les titres de Mérimée et de Muséofile sont souvent génériques (« Église », « Musée historique ») : le libellé Wikidata est plus parlant.
-    name: (['merimee', 'museofile'].includes(main.source) ? detail?.name : null) ?? main.name,
+    name: (['merimee', 'museofile'].includes(main.source) ? detail?.name : null) ?? (main.source === 'merimee' ? precise(main) : main.name),
     name_local: local?.name ?? null,
     name_local_lang: local?.lang ?? null,
-    description: sorted.find((place) => place.description)?.description ?? detail?.description ?? null,
+    alias: main.alias ?? null,
+    ...describe(sorted, detail, wikidataId ? extracts.get(wikidataId) : undefined),
     category: mainCategory(list),
     categories: list,
     lat: main.lat,

@@ -1,12 +1,14 @@
 /**
  * Contours des départements et des régions (actuelles et anciennes).
- * Départements : france-geojson (IGN). Collectivités : Natural Earth. Les régions sont
+ * Départements : france-geojson (IGN). Collectivités : côtes d'OpenStreetMap, et Natural Earth pour
+ * les Terres australes. L'île de Saint-Martin est dessinée entière, partie néerlandaise comprise. Les régions sont
  * obtenues en réunissant leurs départements, pour que les deux tracés coïncident.
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { COLLECTIVITIES, CURRENT_REGIONS, DEPARTMENT_CODES, LEGACY_REGIONS, regionsOf } from '@atlas/shared';
-import type { FeatureCollection, MultiPolygon, Polygon } from 'geojson';
+import { gunzipSync } from 'node:zlib';
+import { COLLECTIVITIES, collectivityAt, CURRENT_REGIONS, DEPARTMENT_CODES, LEGACY_REGIONS, regionsOf } from '@atlas/shared';
+import type { FeatureCollection, MultiPolygon, Polygon, Position } from 'geojson';
 import { feature, merge } from 'topojson-client';
 import { topology } from 'topojson-server';
 import { presimplify, simplify } from 'topojson-simplify';
@@ -28,6 +30,7 @@ const NATURAL_EARTH_CODES: Readonly<Record<string, string>> = {
   PYF: '987',
   NCL: '988',
 };
+const COASTS_URL = 'https://registry.npmjs.org/@geo-maps/earth-lands-100m/-/earth-lands-100m-0.6.0.tgz';
 /** Surface minimale (en degrés carrés) d'un détail conservé à l'affichage. */
 const DETAIL = 0.00004;
 
@@ -36,6 +39,30 @@ type AreaTopology = Topology<{ areas: GeometryCollection<AreaProperties> }>;
 
 const download = async (file: string, url: string): Promise<Shapes> =>
   JSON.parse(await cached(`geo/${file}`, () => fetchText(url))) as Shapes;
+
+/** Côtes du monde entier tirées d'OpenStreetMap, simplifiées à 100 m. On n'en garde que les îles des collectivités. */
+async function downloadIslands(): Promise<string> {
+  const response = await fetch(COASTS_URL, { signal: AbortSignal.timeout(300_000) });
+  if (!response.ok) throw new Error(`HTTP ${response.status} pour ${COASTS_URL}`);
+  const { geometries } = JSON.parse(fileInTar(gunzipSync(await response.arrayBuffer()), 'package/map.geo.json')) as { geometries: MultiPolygon[] };
+  const found: Record<string, Position[][][]> = {};
+  for (const polygon of geometries.flatMap(({ coordinates }) => coordinates)) {
+    // Tous les points : le début du contour de Saint-Martin peut tomber du côté néerlandais.
+    const code = (polygon[0] ?? []).map(([lng = 0, lat = 0]) => collectivityAt(lat, lng)).find(Boolean);
+    if (code && code !== '984') (found[code] ??= []).push(polygon);
+  }
+  return JSON.stringify(found);
+}
+
+function fileInTar(tar: Buffer, name: string): string {
+  for (let offset = 0; offset < tar.length; ) {
+    const size = Number.parseInt(tar.toString('latin1', offset + 124, offset + 136), 8) || 0;
+    const start = offset + 512;
+    if (tar.toString('latin1', offset, offset + 100).replace(/\0.*$/s, '') === name) return tar.toString('utf8', start, start + size);
+    offset = start + Math.ceil(size / 512) * 512;
+  }
+  throw new Error(`${name} absent de l'archive`);
+}
 
 const raw = await download('departments.geojson', DEPARTMENTS_URL);
 const world = await download('natural-earth.geojson', COLLECTIVITIES_URL);
@@ -48,12 +75,24 @@ const departments: Areas = {
     properties: { code: properties.code ?? '', name: properties.nom ?? '' },
   })),
 };
+const islands = JSON.parse(await cached('geo/iles-osm.json', downloadIslands)) as Record<string, Position[][][]>;
 const collectivities: Areas = {
   type: 'FeatureCollection',
   features: world.features.flatMap(({ geometry, properties }) => {
     const code = NATURAL_EARTH_CODES[properties.GU_A3 ?? ''];
     const name = code && COLLECTIVITIES[code]?.name;
-    return code && name ? [{ type: 'Feature' as const, geometry, properties: { code, name } }] : [];
+    if (!code || !name) return [];
+    const coordinates = islands[code];
+    return [{ type: 'Feature' as const, geometry: coordinates ? { type: 'MultiPolygon' as const, coordinates } : geometry, properties: { code, name } }];
+  }),
+};
+
+/** Les deux moitiés de l'île, pour écarter les lieux du côté néerlandais. */
+const saintMartin: Areas = {
+  type: 'FeatureCollection',
+  features: world.features.flatMap(({ geometry, properties }) => {
+    const side = { MAF: { code: '978', name: 'Saint-Martin' }, SXM: { code: 'SXM', name: 'Sint Maarten' } }[properties.GU_A3 ?? ''];
+    return side ? [{ type: 'Feature' as const, geometry, properties: side }] : [];
   }),
 };
 
@@ -119,6 +158,7 @@ async function write(file: string, areas: Areas): Promise<void> {
 await mkdir(GEO_DIR, { recursive: true });
 await write('departments-full.geojson', departments);
 await write('departments.geojson', display);
+await write('saint-martin.geojson', saintMartin);
 await write('outside.geojson', outside());
 await write('regions-current.geojson', regions('region_current', CURRENT_REGIONS));
 await write('regions-legacy.geojson', regions('region_legacy', legacyNames));

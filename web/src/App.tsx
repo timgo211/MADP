@@ -1,6 +1,7 @@
 import { Gem, LocateFixed, Map as MapIcon, Route, Search, SlidersHorizontal, WifiOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ItinerariesPanel } from './itineraries/ItinerariesPanel.tsx';
+import { ItineraryCard } from './itineraries/ItineraryCard.tsx';
 import { useItineraries } from './itineraries/store.ts';
 import { cn } from './lib/cn.ts';
 import { useIsOnline } from './lib/offline.ts';
@@ -79,6 +80,7 @@ export function App() {
           {status !== 'ready' && <LoadStatus failed={status === 'error'} onRetry={() => void load()} />}
 
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 space-y-2 p-3 *:pointer-events-auto">
+            {(tab !== 'itineraries' || !columnOpen) && <ItineraryCard onOpen={() => openTab('itineraries')} />}
             <OverseasBar />
             <div className="pointer-events-none! flex items-end justify-between *:pointer-events-auto">
               <Button className="shadow-md" aria-expanded={isDesktop ? columnOpen : filtersOpen} onClick={() => (isDesktop ? setColumnOpen(!columnOpen) : setFiltersOpen(true))}>

@@ -28,6 +28,24 @@ describe('jointure Mérimée', () => {
     const joined = joinSelection(merimee, [{ merimee_id: 'PA2', wikidata_id: 'Q9', sitelinks: 4 }]);
     expect(joined.map((p) => [p.source_id, p.wikidata_id])).toEqual([['PA2', 'Q9']]);
   });
+  it('garde séparées deux notices voisines de même titre, et précise leur commune', () => {
+    const notices = ['PA1', 'PA2'].map((source_id) => place({ source: 'merimee', source_id, wikidata_id: null, name: 'Maison', commune: 'Cayenne' }));
+    const merged = merge(joinSelection(notices, notices.map(({ source_id }) => ({ merimee_id: source_id, wikidata_id: null, sitelinks: 0 }))));
+    expect(merged.map((p) => p.name)).toEqual(['Maison (Cayenne)', 'Maison (Cayenne)']);
+  });
+});
+
+describe('description', () => {
+  const intro = 'Le Val sans retour est un lieu de la légende arthurienne, en forêt de Paimpont, où la fée Morgane enferme les amants infidèles.';
+  const describeWith = (description: string | null, extract = intro) =>
+    combine([{ ...place({ description }), lat: 48, lng: -2.28, dept: '56' }], none, new Map([['Q1', extract]]));
+  it('remplace un texte trop court par l’introduction de Wikipédia', () => {
+    expect(describeWith('Vallée bretonne')).toMatchObject({ description: intro, description_source: 'wikipedia' });
+  });
+  it('garde une vraie description, et un texte court plus long que l’introduction', () => {
+    expect(describeWith('x'.repeat(150))).toMatchObject({ description_source: 'wikidata' });
+    expect(describeWith('Vallée bretonne', 'Vallée')).toMatchObject({ description: 'Vallée bretonne' });
+  });
 });
 
 describe('localisation', () => {

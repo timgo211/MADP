@@ -13,7 +13,7 @@ export function SearchDialog() {
   const [text, setText] = useState('');
   const query = useDeferredValue(text);
 
-  const index = useMemo(() => places.map((place) => ({ place, key: plain(place.name), local: plain(place.name_local ?? '') })), [places]);
+  const index = useMemo(() => places.map((place) => ({ place, key: plain(place.name), local: plain(place.name_local ?? ''), alias: plain(place.alias ?? '') })), [places]);
   const names = useMemo(() => new Map(departments.map(({ code, name }) => [code, name])), [departments]);
   const results = useMemo(() => searchPlaces(index, query, 40), [index, query]);
 

@@ -4,7 +4,7 @@ import { activeCount, matches, useFilters } from './filters.ts';
 
 const place: PlaceSummary = {
   id: 'Q1', name: 'Haut-Kœnigsbourg', category: 'legende_mythe', categories: ['legende_mythe', 'monument_historique'],
-  lat: 48.25, lng: 7.34, dept: '67', region_current: 'R-44', region_legacy: 'L-42', name_local: 'Hohkönigsburg',
+  lat: 48.25, lng: 7.34, dept: '67', region_current: 'R-44', region_legacy: 'L-42', name_local: 'Hohkönigsburg', alias: null,
 };
 const state = () => useFilters.getState();
 

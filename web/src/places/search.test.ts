@@ -2,10 +2,11 @@ import type { PlaceSummary } from '@atlas/shared';
 import { expect, it } from 'vitest';
 import { plain, searchPlaces } from './search.ts';
 
-const index = ['Château du Haut-Kœnigsbourg', 'Haut Fourneau', 'Mont-Saint-Michel', 'Pointe Saint-Mathieu'].map((name) => ({
+const index = ['Château du Haut-Kœnigsbourg', 'Haut Fourneau', 'Mont-Saint-Michel', 'Pointe Saint-Mathieu', 'Port de la Lune'].map((name) => ({
   place: { name } as PlaceSummary,
   key: plain(name),
   local: name === 'Pointe Saint-Mathieu' ? plain('Beg Lokmazhe') : '',
+  alias: name === 'Port de la Lune' ? plain('Bordeaux, port de la Lune') : '',
 }));
 const find = (query: string) => searchPlaces(index, query, 10).map(({ name }) => name);
 
@@ -18,6 +19,9 @@ it('place les débuts de nom en premier', () => {
 });
 it('trouve un lieu par son nom régional', () => {
   expect(find('lokmazhe')).toEqual(['Pointe Saint-Mathieu']);
+});
+it('trouve un bien UNESCO par son autre nom', () => {
+  expect(find('bordeaux')).toEqual(['Port de la Lune']);
 });
 it('ne renvoie rien sans texte', () => {
   expect(find('  ')).toEqual([]);

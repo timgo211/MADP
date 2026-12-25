@@ -1,6 +1,7 @@
 import type { PlaceSummary } from '@atlas/shared';
 import { ArrowDown, ArrowLeft, ArrowUp, Map as MapIcon, Plus, Trash2, X } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
+import { useIsDesktop } from '../lib/useMediaQuery.ts';
 import { useAtlas } from '../store/atlas.ts';
 import { useUi } from '../store/ui.ts';
 import { Button } from '../ui/button.tsx';
@@ -48,6 +49,11 @@ function ItineraryList() {
 function ItineraryEditor({ itinerary }: { itinerary: Itinerary }) {
   const { open, edit, remove, setStops, failed } = useItineraries();
   const { setTab, showAll, select } = useUi();
+  // Sur ordinateur, le panneau reste ouvert à côté de la carte.
+  const isDesktop = useIsDesktop();
+  const revealMap = () => {
+    if (!isDesktop) setTab('map');
+  };
   const places = useAtlas((state) => state.places);
   const byId = useMemo(() => new Map(places.map((place) => [place.id, place])), [places]);
   const [confirming, setConfirming] = useState(false);
@@ -63,7 +69,7 @@ function ItineraryEditor({ itinerary }: { itinerary: Itinerary }) {
 
   const show = () => {
     select(null);
-    setTab('map');
+    revealMap();
     showAll(coordinatesOf(stops));
   };
 
@@ -105,7 +111,7 @@ function ItineraryEditor({ itinerary }: { itinerary: Itinerary }) {
               number={index + 1}
               place={byId.get(stop)}
               onOpen={() => {
-                setTab('map');
+                revealMap();
                 select(stop);
               }}
               onUp={index > 0 ? () => swap(index, index - 1) : undefined}

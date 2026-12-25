@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./db": "./src/db.ts"
+    "./db": "./src/db.ts",
+    "./places": "./src/places.ts"
   },
   "scripts": {
     "dev": "tsx watch src/index.ts",

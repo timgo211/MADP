@@ -23,11 +23,15 @@ export interface PlaceSummary {
   region_legacy: string;
   /** Nom en langue régionale, s'il est connu. */
   name_local: string | null;
+  /** Autre nom français, plus proche du nom officiel que celui affiché. */
+  alias: string | null;
 }
 
 export interface Place extends PlaceSummary {
   name_local_lang: string | null;
   description: string | null;
+  /** Source du texte, à créditer : 'unesco', 'merimee', 'wikipedia', 'wikidata'… */
+  description_source: string | null;
   source: string;
   source_id: string;
   wikidata_id: string | null;
@@ -37,6 +41,9 @@ export interface Place extends PlaceSummary {
   unesco_year: number | null;
   sources: { source: string; source_id: string }[];
 }
+
+/** Ce que la fiche ajoute à la version légère. */
+export type PlaceDetails = Omit<Place, keyof PlaceSummary>;
 
 export type RegionKind = 'current' | 'legacy' | 'collectivity';
 

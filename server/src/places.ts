@@ -15,7 +15,7 @@ type PlaceRow = SummaryRow & Omit<Place, keyof PlaceSummary | 'images' | 'source
 
 const CATEGORIES = `(SELECT group_concat(category) FROM (
   SELECT category FROM place_categories WHERE place_id = p.id ORDER BY category)) AS categories`;
-const SUMMARY = `p.id, p.name, p.category, ${CATEGORIES}, p.lat, p.lng, p.dept, p.region_current, p.region_legacy, p.name_local`;
+const SUMMARY = `p.id, p.name, p.category, ${CATEGORIES}, p.lat, p.lng, p.dept, p.region_current, p.region_legacy, p.name_local, p.alias`;
 
 const splitCategories = (value: string): CategoryCode[] => value.split(',') as CategoryCode[];
 
@@ -53,7 +53,7 @@ export function listPlaces(db: Db, filter: PlaceFilter): PlaceSummary[] {
 export function getPlace(db: Db, id: string): Place | null {
   const row = db
     .prepare(
-      `SELECT ${SUMMARY}, p.name_local_lang, p.description, p.source, p.source_id, p.wikidata_id,
+      `SELECT ${SUMMARY}, p.name_local_lang, p.description, p.description_source, p.source, p.source_id, p.wikidata_id,
         p.images, p.url_official, p.url_wikipedia, p.unesco_year FROM places p WHERE p.id = ?`,
     )
     .get(id) as PlaceRow | undefined;

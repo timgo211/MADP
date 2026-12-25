@@ -11,22 +11,22 @@ import { CategoryDot } from './CategoryDot.tsx';
 import { sourceLinks, thumbnail } from './links.ts';
 import { PersonalNotes } from './PersonalNotes.tsx';
 import { usePlace } from './usePlace.ts';
-import { useWikipediaExtract } from './useWikipediaExtract.ts';
 
-/** En dessous, la description vient de Wikidata et tient en quelques mots. */
-const SHORT_DESCRIPTION = 160;
+/** Textes sous licence à créditer. Les autres sources sont citées en bas de la fiche. */
+const TEXT_CREDITS: Readonly<Record<string, { label: string; url: string }>> = {
+  wikipedia: { label: 'Texte de Wikipédia, CC BY-SA 4.0', url: 'https://creativecommons.org/licenses/by-sa/4.0/deed.fr' },
+  unesco: { label: 'Texte : UNESCO, CC BY-SA 3.0 IGO', url: 'https://creativecommons.org/licenses/by-sa/3.0/igo/deed.fr' },
+};
 const LONG_DESCRIPTION = 320;
 
 export function PlacePanel({ id }: { id: string }) {
-  const { place, failed } = usePlace(id);
   const summary = useAtlas((state) => state.places.find((item) => item.id === id));
+  const { place, failed } = usePlace(summary);
   const { regions, departments } = useAtlas();
   const favorite = useFlags((state) => state.flags[id]?.is_favorite ?? false);
   const update = useFlags((state) => state.update);
   const select = useUi((state) => state.select);
 
-  const isShort = (place?.description?.length ?? 0) < SHORT_DESCRIPTION;
-  const extract = useWikipediaExtract(place && isShort ? place.url_wikipedia : null);
 
   if (!summary) return null;
   const nameOf = (list: { code: string; name: string }[], code: string) => list.find((item) => item.code === code)?.name;
@@ -34,7 +34,6 @@ export function PlacePanel({ id }: { id: string }) {
   const image = place?.images[0];
   const [source] = place ? sourceLinks(place) : [];
   const link = place?.url_official ? { label: 'Site officiel', url: place.url_official } : source && { label: `Voir la source : ${source.label}`, url: source.url };
-  const description = extract ?? place?.description;
 
   return (
     <article key={id} className="pb-6">
@@ -44,6 +43,7 @@ export function PlacePanel({ id }: { id: string }) {
           <div className="min-w-0 flex-1">
             <h2 className="font-serif text-2xl leading-tight text-balance">{summary.name}</h2>
             {place?.name_local && <p lang={place.name_local_lang ?? undefined} className="mt-1 font-serif text-lg text-ink/70 italic">{place.name_local}</p>}
+            {summary?.alias && <p className="mt-1 text-sm text-ink/70">{summary.alias}</p>}
             <p className="mt-1.5 text-sm text-ink/70">{area}</p>
           </div>
           <Button variant="ghost" size="icon" aria-pressed={favorite} aria-label={favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'} onClick={() => void update(id, { is_favorite: !favorite })}>
@@ -64,8 +64,8 @@ export function PlacePanel({ id }: { id: string }) {
           ))}
         </ul>
 
-        {failed && <p className="text-ink/70">Cette fiche n'a pas encore été consultée. Reconnecte-toi pour la charger.</p>}
-        {description && <Description key={description} text={description} fromWikipedia={extract !== null} />}
+        {failed && <p className="text-ink/70">La fiche n'a pas pu être chargée. Vérifie ta connexion, puis rouvre-la.</p>}
+        {place?.description && <Description text={place.description} credit={TEXT_CREDITS[place.description_source ?? '']} />}
 
         <PersonalNotes placeId={id} />
         <ItineraryButton placeId={id} />
@@ -127,7 +127,7 @@ function Photo({ image, name, category }: { image: PlaceImage; name: string; cat
   );
 }
 
-function Description({ text, fromWikipedia }: { text: string; fromWikipedia: boolean }) {
+function Description({ text, credit }: { text: string; credit: { label: string; url: string } | undefined }) {
   const [open, setOpen] = useState(false);
   const long = text.length > LONG_DESCRIPTION;
   return (
@@ -139,7 +139,7 @@ function Description({ text, fromWikipedia }: { text: string; fromWikipedia: boo
           <ChevronDown aria-hidden className={cn('transition-transform', open && 'rotate-180')} />
         </Button>
       )}
-      {fromWikipedia && <p className="mt-1 text-xs text-ink/60">Texte de Wikipédia, CC BY-SA 4.0</p>}
+      {credit && <p className="mt-1 text-xs text-ink/60"><a href={credit.url} target="_blank" rel="noreferrer" className="hover:underline">{credit.label}</a></p>}
     </div>
   );
 }

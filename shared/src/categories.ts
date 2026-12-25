@@ -10,6 +10,7 @@ export const CATEGORY_CODES = [
   'art_et_histoire',
   'site_classe',
   'monument_historique',
+  'patrimoine_outre_mer',
 ] as const;
 
 export type CategoryCode = (typeof CATEGORY_CODES)[number];
@@ -26,6 +27,8 @@ export const CATEGORIES: Readonly<Record<CategoryCode, { label: string; singular
   art_et_histoire: { label: "Villes d'art et d'histoire", singular: "Ville d'art et d'histoire", color: '#C4785F' },
   site_classe: { label: 'Sites classés', singular: 'Site classé', color: '#3F6B4F' },
   monument_historique: { label: 'Monuments historiques', singular: 'Monument historique', color: '#9C3F2E' },
+  // Collectivités où le classement national ne s'applique pas ou peu : églises, forts, phares, sites archéologiques.
+  patrimoine_outre_mer: { label: "Patrimoine d'outre-mer", singular: "Patrimoine d'outre-mer", color: '#2E7F86' },
 };
 
 /** La première catégorie de CATEGORY_CODES l'emporte : elle donne la couleur du pin. */

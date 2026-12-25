@@ -63,8 +63,9 @@ body {
   pointer-events: none;
 }
 
-/* Posé sur le pin, qui reste cliquable. */
+/* Posé sur le pin, qui reste cliquable, et devant les bulles : un numéro d'étape à demi caché se lirait mal. */
 .atlas-stop {
+  z-index: 2;
   display: grid;
   place-items: center;
   width: 26px;

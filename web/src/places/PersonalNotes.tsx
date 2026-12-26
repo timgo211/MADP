@@ -44,7 +44,7 @@ export function PersonalNotes({ placeId }: { placeId: string }) {
         </div>
       </div>
       <ReviewField key={placeId} placeId={placeId} saved={flag.note} />
-      {failed && <p role="alert" className="text-sm text-[#9C3F2E]">Ce navigateur refuse d'enregistrer tes notes. Elles seront perdues à la fermeture.</p>}
+      {failed && <p role="alert" className="text-sm text-alert">Ce navigateur refuse d'enregistrer tes notes. Elles seront perdues à la fermeture.</p>}
     </section>
   );
 }
@@ -82,7 +82,7 @@ function ReviewField({ placeId, saved }: { placeId: string; saved: string }) {
         value={draft ?? saved}
         onChange={(event) => setDraft(event.target.value)}
         placeholder="Un souvenir, un conseil, une date"
-        className="w-full resize-y rounded-lg border border-ink/20 bg-white/40 px-3 py-2.5 text-base placeholder:text-ink/40 focus-visible:outline-2 focus-visible:outline-ochre"
+        className="w-full resize-y rounded-lg border border-ink/20 bg-field px-3 py-2.5 text-base placeholder:text-ink/40 focus-visible:outline-2 focus-visible:outline-ochre"
       />
     </div>
   );

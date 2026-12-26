@@ -3,6 +3,7 @@ import { useId, useMemo } from 'react';
 import { cn } from '../lib/cn.ts';
 import { useAtlas } from '../store/atlas.ts';
 import { activeCount, matches, regionField, useFilters, type RegionScheme } from '../store/filters.ts';
+import { RandomPlace } from '../nearby/RandomPlace.tsx';
 import { Button } from '../ui/button.tsx';
 import { CategoryDot } from './CategoryDot.tsx';
 
@@ -42,10 +43,11 @@ export function FiltersPanel({ onDone }: { onDone?: () => void }) {
   const filters = useFilters();
   const { categories, scheme, region, dept, localName } = filters;
 
-  const count = useMemo(
-    () => places.filter((place) => matches(place, { categories, scheme, region, dept, localName })).length,
+  const kept = useMemo(
+    () => places.filter((place) => matches(place, { categories, scheme, region, dept, localName })),
     [places, categories, scheme, region, dept, localName],
   );
+  const count = kept.length;
   // Nombre de lieux par catégorie dans la zone choisie, pour ne pas cocher à l'aveugle.
   const { totals, localNames } = useMemo(() => {
     const result = new Map<string, number>();
@@ -121,6 +123,8 @@ export function FiltersPanel({ onDone }: { onDone?: () => void }) {
         <Select label="Région" value={region} all="Toutes les régions" options={regionOptions} onChange={filters.setRegion} />
         <Select label="Département" value={dept} all="Tous les départements" options={departmentOptions} onChange={filters.setDept} />
       </fieldset>
+
+      <RandomPlace places={kept} onPicked={onDone} />
 
       {onDone ? (
         <Button variant="primary" className="w-full" onClick={onDone}>

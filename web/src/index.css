@@ -6,8 +6,30 @@
   --color-paper: #f5efe6;
   --color-ink: #1f1b16;
   --color-ochre: #b8884a;
+  --color-alert: #9c3f2e;
+  --color-field: rgb(255 255 255 / 0.4);
+  --color-shade: rgb(31 27 22 / 0.3);
   --font-serif: 'Fraunces Variable', Georgia, serif;
   --font-sans: 'Inter Variable', system-ui, sans-serif;
+}
+
+/* Posée par web/index.html au chargement, puis par settings/theme.ts. */
+.dark {
+  color-scheme: dark;
+  --color-paper: #1b1815;
+  --color-ink: #ede4d6;
+  --color-ochre: #d0a165;
+  --color-alert: #e58a76;
+  --color-field: rgb(255 255 255 / 0.06);
+  --color-shade: rgb(0 0 0 / 0.55);
+}
+.dark .maplibregl-ctrl-attrib,
+.dark .maplibregl-ctrl-attrib a {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+}
+.dark .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
 }
 
 body {

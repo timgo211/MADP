@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { CategoryCode, PlaceDetails, PlaceSummary } from '@atlas/shared';
+import type { CategoryCode, PlaceDetails } from '@atlas/shared';
+import { unpackPlace, type PackedPlace } from '@atlas/shared';
 import { describe, expect, it } from 'vitest';
 import { readList, siteMatch, townOf, trustedItem, withTown } from '../lib/labels.ts';
 import { combine, groupDuplicates } from '../lib/merge.ts';
@@ -68,7 +69,7 @@ describe.runIf(existsSync(join(ATLAS_DIR, 'details'))).each([
   ({ category, source, min, created }) => {
     const read = (file: string): unknown => JSON.parse(readFileSync(join(ATLAS_DIR, file), 'utf8'));
     const details = Object.assign({}, ...readdirSync(join(ATLAS_DIR, 'details')).map((file) => read(`details/${file}`))) as Record<string, PlaceDetails>;
-    const places = (read('places.json') as PlaceSummary[]).filter((place) => place.categories.includes(category));
+    const places = ((read('places.json') as PackedPlace[]).map((place) => unpackPlace(place))).filter((place) => place.categories.includes(category));
     it('a un volume plausible', () => {
       expect(places.length).toBeGreaterThan(min);
       expect(places.filter((place) => place.category === category).length).toBeGreaterThan(created);
@@ -84,7 +85,7 @@ describe.runIf(existsSync(join(ATLAS_DIR, 'details'))).each([
 describe.runIf(existsSync(join(ATLAS_DIR, 'details')))('catalogue embarqué : Plus Beaux Détours', () => {
   const read = (file: string): unknown => JSON.parse(readFileSync(join(ATLAS_DIR, file), 'utf8'));
   const details = Object.assign({}, ...readdirSync(join(ATLAS_DIR, 'details')).map((file) => read(`details/${file}`))) as Record<string, PlaceDetails>;
-  const places = (read('places.json') as PlaceSummary[]).filter(({ id }) => details[id]?.sources.some(({ source }) => source === 'plus_beaux_detours'));
+  const places = ((read('places.json') as PackedPlace[]).map((place) => unpackPlace(place))).filter(({ id }) => details[id]?.sources.some(({ source }) => source === 'plus_beaux_detours'));
   it('range chaque commune, décrite, dans les villages remarquables, une seule fois', () => {
     expect(places.length).toBeGreaterThan(100);
     expect(places.filter(({ id, category, categories }) => !details[id]?.description?.trim() || !categories.includes('village_remarquable') || !categories.includes(category))).toEqual([]);

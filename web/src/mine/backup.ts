@@ -1,21 +1,25 @@
 import type { Itinerary } from '../itineraries/types.ts';
+import { readSettings, type Settings } from '../settings/store.ts';
 import type { Flag } from '../store/flags.ts';
 
 /** Fichier de sauvegarde : mêmes noms que les tables du serveur. */
 export interface Backup {
   format: 'atlas-des-pepites';
-  version: 1;
+  version: 2;
   exported_at: string;
   user_flags: Flag[];
   itineraries: Itinerary[];
+  /** Nuls dans une sauvegarde de la version 1. */
+  settings: Settings | null;
 }
 
-export const makeBackup = (flags: Readonly<Record<string, Flag>>, itineraries: Readonly<Record<string, Itinerary>>, now = new Date()): Backup => ({
+export const makeBackup = (flags: Readonly<Record<string, Flag>>, itineraries: Readonly<Record<string, Itinerary>>, settings: Settings, now = new Date()): Backup => ({
   format: 'atlas-des-pepites',
-  version: 1,
+  version: 2,
   exported_at: now.toISOString(),
   user_flags: Object.values(flags),
   itineraries: Object.values(itineraries),
+  settings,
 });
 
 type Fields = Record<string, unknown>;
@@ -57,12 +61,12 @@ export function parseBackup(text: string): Backup {
     throw new Error("Ce fichier n'est pas une sauvegarde de l'atlas.");
   }
   if (!isObject(data) || data.format !== 'atlas-des-pepites') throw new Error("Ce fichier n'est pas une sauvegarde de l'atlas.");
-  if (data.version !== 1) throw new Error("Cette sauvegarde vient d'une version plus récente de l'atlas.");
+  if (data.version !== 1 && data.version !== 2) throw new Error("Cette sauvegarde vient d'une version plus récente de l'atlas.");
   const { user_flags, itineraries } = data;
   if (!Array.isArray(user_flags) || !user_flags.every(isFlag) || !Array.isArray(itineraries) || !itineraries.every(isItinerary)) {
     throw new Error('Cette sauvegarde est abîmée : rien n\'a été importé.');
   }
-  return { format: 'atlas-des-pepites', version: 1, exported_at: isText(data.exported_at) ? data.exported_at : '', user_flags, itineraries };
+  return { format: 'atlas-des-pepites', version: 2, exported_at: isText(data.exported_at) ? data.exported_at : '', user_flags, itineraries, settings: isObject(data.settings) ? readSettings(data.settings) : null };
 }
 
 /** Éléments à écrire : ceux que l'appareil n'a pas, ou qu'il a en version plus ancienne. */

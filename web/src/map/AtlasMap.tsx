@@ -1,15 +1,16 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { CATEGORIES, type PlaceSummary } from '@atlas/shared';
+import { categoryColor, type PlaceSummary } from '@atlas/shared';
 import { AttributionControl, LngLatBounds, Map as MapLibreMap, Marker, setWorkerUrl, type GeoJSONSource, type MapGeoJSONFeature } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { coordinatesOf, useItineraries } from '../itineraries/store.ts';
 import { useIsDesktop } from '../lib/useMediaQuery.ts';
+import { useIsDark } from '../settings/theme.ts';
 import { useAtlas } from '../store/atlas.ts';
 import { matches, useFilters } from '../store/filters.ts';
 import { useUi } from '../store/ui.ts';
 import { departmentBubbles, regionBubbles, type Bubble } from './groups.ts';
-import { DEPARTMENT_MAX_ZOOM, mapStyle, PLACES_SOURCE, REGION_MAX_ZOOM, ROUTE_SOURCE } from './style.ts';
+import { DEPARTMENT_MAX_ZOOM, mapStyle, PLACES_SOURCE, recolor, REGION_MAX_ZOOM, ROUTE_SOURCE } from './style.ts';
 
 setWorkerUrl(workerUrl);
 
@@ -53,6 +54,8 @@ export function AtlasMap() {
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [level, setLevel] = useState<Level>('region');
   const isDesktop = useIsDesktop();
+  const isDark = useIsDark();
+  const startsDark = useRef(isDark);
 
   const { places, regions, departments } = useAtlas();
   const { categories, scheme, region, dept, localName } = useFilters();
@@ -68,7 +71,7 @@ export function AtlasMap() {
     if (!container.current) return;
     const instance = new MapLibreMap({
       container: container.current,
-      style: mapStyle,
+      style: mapStyle(startsDark.current),
       bounds: FRANCE,
       // En bas, la place des boutons.
       fitBoundsOptions: { padding: { top: 8, right: 18, bottom: 104, left: 4 } },
@@ -91,6 +94,10 @@ export function AtlasMap() {
       instance.remove();
     };
   }, [setCenter]);
+
+  useEffect(() => {
+    if (map) recolor(map, isDark);
+  }, [map, isDark]);
 
   // Clics sur les pins et les amas.
   useEffect(() => {
@@ -175,7 +182,7 @@ export function AtlasMap() {
     if (!map || !place) return;
     const element = document.createElement('div');
     element.className = 'atlas-selected';
-    element.style.background = CATEGORIES[place.category].color;
+    element.style.background = categoryColor(place.category, isDark);
     const marker = new Marker({ element }).setLngLat([place.lng, place.lat]).addTo(map);
     const height = map.getContainer().clientHeight;
     map.easeTo({
@@ -185,7 +192,7 @@ export function AtlasMap() {
       duration: 700,
     });
     return () => void marker.remove();
-  }, [map, places, selectedId, isDesktop]);
+  }, [map, places, selectedId, isDesktop, isDark]);
 
   return <div ref={container} className="size-full" role="region" aria-label="Carte des lieux" />;
 }

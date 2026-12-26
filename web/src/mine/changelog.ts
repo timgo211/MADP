@@ -1,0 +1,40 @@
+export interface Release {
+  /** Jour de mise en ligne, AAAA-MM-JJ. */
+  date: string;
+  title: string;
+  changes: readonly string[];
+}
+
+/** Écrit à la main, la plus récente en premier : ce qui change pour qui utilise l'atlas, pas pour le code. */
+export const RELEASES: readonly Release[] = [
+  {
+    date: '2026-12-26',
+    title: 'Plus confortable en route',
+    changes: [
+      '« Y aller » ouvre un lieu dans Plans, Google Maps ou Waze, et retient ton choix.',
+      'Mode sombre, selon le téléphone ou à ton goût, carte comprise.',
+      'La recherche fouille aussi les descriptions, les communes et les départements.',
+      'Un lieu au hasard à 10, 25 ou 50 km, dans les filtres.',
+      'Un itinéraire daté peut rejoindre ton agenda.',
+      'Un rappel de sauvegarde tous les 14 jours si tu as modifié quelque chose. La sauvegarde garde aussi tes réglages.',
+      'Un message prévient quand une nouvelle version est prête.',
+    ],
+  },
+  {
+    date: '2026-12-26',
+    title: "L'outre-mer et de nouveaux labels",
+    changes: [
+      "248 lieux d'outre-mer de plus : l'atlas en compte 18 845.",
+      'Jardins remarquables, Maisons des Illustres, architecture contemporaine et Plus Beaux Détours.',
+    ],
+  },
+  {
+    date: '2026-12-25',
+    title: "L'atlas est en ligne",
+    changes: [
+      'La carte, les fiches, les filtres et les itinéraires, même hors ligne.',
+      'Tous les châteaux et manoirs protégés.',
+      'La page « Sources et licences ».',
+    ],
+  },
+];

@@ -5,13 +5,16 @@ import { ItineraryCard } from './itineraries/ItineraryCard.tsx';
 import { useItineraries } from './itineraries/store.ts';
 import { cn } from './lib/cn.ts';
 import { useIsOnline } from './lib/offline.ts';
+import { currentPosition } from './lib/position.ts';
 import { useIsDesktop } from './lib/useMediaQuery.ts';
 import { AtlasMap } from './map/AtlasMap.tsx';
 import { OverseasBar } from './map/OverseasBar.tsx';
 import { MinePanel } from './mine/MinePanel.tsx';
+import { Notices } from './Notices.tsx';
 import { FiltersPanel } from './places/FiltersPanel.tsx';
 import { PlacePanel } from './places/PlacePanel.tsx';
 import { SearchDialog } from './places/SearchDialog.tsx';
+import { useApplyTheme } from './settings/theme.ts';
 import { useAtlas } from './store/atlas.ts';
 import { activeCount, useFilters } from './store/filters.ts';
 import { useFlags } from './store/flags.ts';
@@ -27,6 +30,7 @@ const TABS: { value: Tab; label: string; Icon: typeof Gem }[] = [
 ];
 
 export function App() {
+  useApplyTheme();
   const isDesktop = useIsDesktop();
   const { status, load } = useAtlas();
   const loadFlags = useFlags((state) => state.load);
@@ -68,6 +72,8 @@ export function App() {
           Hors ligne : tes notes sont gardées ici
         </p>
       )}
+
+      <Notices />
 
       <div className="relative flex min-h-0 flex-1">
         {isDesktop && (
@@ -158,15 +164,13 @@ function LocateButton() {
   const flyTo = useUi((state) => state.flyTo);
   const [state, setState] = useState<'idle' | 'searching' | 'failed'>('idle');
   const locate = () => {
-    if (!('geolocation' in navigator)) return setState('failed');
     setState('searching');
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
+    currentPosition().then(
+      ([lng, lat]) => {
         setState('idle');
-        flyTo({ lat: coords.latitude, lng: coords.longitude, zoom: 11 });
+        flyTo({ lat, lng, zoom: 11 });
       },
       () => setState('failed'),
-      { timeout: 10_000, maximumAge: 60_000 },
     );
   };
   return (

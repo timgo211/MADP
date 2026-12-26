@@ -2,13 +2,14 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { placeImage } from '../lib/normalized.ts';
 import type { PlaceDetails, PlaceSummary } from '@atlas/shared';
+import { unpackPlace, type PackedPlace } from '@atlas/shared';
 import { describe, expect, it } from 'vitest';
 import { ATLAS_DIR } from '../lib/paths.ts';
 
 const read = (file: string): unknown => JSON.parse(readFileSync(join(ATLAS_DIR, file), 'utf8'));
 
 describe.runIf(existsSync(join(ATLAS_DIR, 'details')))('catalogue embarqué', () => {
-  const places = read('places.json') as PlaceSummary[];
+  const places = (read('places.json') as PackedPlace[]).map((place) => unpackPlace(place));
   const details = Object.assign({}, ...readdirSync(join(ATLAS_DIR, 'details')).map((file) => read(`details/${file}`))) as Record<string, PlaceDetails>;
   const castles = places.filter((place) => place.categories.includes('chateau')).map((place) => ({ ...place, ...details[place.id] }) as PlaceSummary & PlaceDetails);
 

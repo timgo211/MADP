@@ -1,4 +1,4 @@
-import { CATEGORIES, type CategoryCode, type PlaceImage } from '@atlas/shared';
+import { CATEGORIES, categoryColor, type CategoryCode, type PlaceImage } from '@atlas/shared';
 import { Castle, ChevronDown, ExternalLink, Heart, ImageOff, RotateCw, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { ItineraryButton } from '../itineraries/ItineraryButton.tsx';
@@ -7,7 +7,9 @@ import { useAtlas } from '../store/atlas.ts';
 import { useFlags } from '../store/flags.ts';
 import { useUi } from '../store/ui.ts';
 import { Button } from '../ui/button.tsx';
+import { useIsDark } from '../settings/theme.ts';
 import { CategoryDot } from './CategoryDot.tsx';
+import { DirectionsButton } from './DirectionsButton.tsx';
 import { sourceLinks, thumbnail } from './links.ts';
 import { PersonalNotes } from './PersonalNotes.tsx';
 import { usePlace } from './usePlace.ts';
@@ -35,7 +37,7 @@ export function PlacePanel({ id }: { id: string }) {
 
   if (!summary) return null;
   const nameOf = (list: { code: string; name: string }[], code: string) => list.find((item) => item.code === code)?.name;
-  const area = [...new Set([nameOf(departments, summary.dept), nameOf(regions, summary.region_current)])].filter(Boolean).join(', ');
+  const area = [...new Set([summary.commune === summary.name ? null : summary.commune, nameOf(departments, summary.dept), nameOf(regions, summary.region_current)])].filter(Boolean).join(', ');
   const image = place?.images[0];
   const [source] = place ? sourceLinks(place) : [];
   const link = place?.url_official ? { label: 'Site officiel', url: place.url_official } : source && { label: `Voir la source : ${source.label}`, url: source.url };
@@ -61,7 +63,7 @@ export function PlacePanel({ id }: { id: string }) {
 
         <ul aria-label="Catégories" className="flex flex-wrap gap-2 text-[13px]">
           {summary.categories.map((category) => (
-            <li key={category} className="flex min-h-7 items-center gap-1.5 rounded-full border border-ink/20 bg-white/35 px-2.5">
+            <li key={category} className="flex min-h-7 items-center gap-1.5 rounded-full border border-ink/20 bg-field px-2.5">
               <CategoryDot category={category} />
               {CATEGORIES[category].singular}
               {category === 'unesco' && place?.unesco_year && `, ${place.unesco_year}`}
@@ -72,6 +74,7 @@ export function PlacePanel({ id }: { id: string }) {
         {failed && <p className="text-ink/70">La fiche n'a pas pu être chargée. Vérifie ta connexion, puis rouvre-la.</p>}
         {place?.description && <Description text={place.description} credit={TEXT_CREDITS[place.description_source ?? '']} />}
 
+        <DirectionsButton lat={summary.lat} lng={summary.lng} />
         <PersonalNotes placeId={id} />
         <ItineraryButton placeId={id} />
 
@@ -100,8 +103,9 @@ export function PlacePanel({ id }: { id: string }) {
 
 /** Même place que la photo, en plus bas : une absence assumée, pas une image cassée. */
 function PhotoSlot({ category, children }: { category: CategoryCode; children: ReactNode }) {
+  const isDark = useIsDark();
   return (
-    <div className="flex h-24 items-center justify-center gap-2.5 border-b border-ink/10 text-[13px] text-ink/65" style={{ background: `color-mix(in srgb, ${CATEGORIES[category].color} 14%, var(--color-paper))` }}>
+    <div className="flex h-24 items-center justify-center gap-2.5 border-b border-ink/10 text-[13px] text-ink/65" style={{ background: `color-mix(in srgb, ${categoryColor(category, isDark)} 14%, var(--color-paper))` }}>
       {children}
     </div>
   );
@@ -109,9 +113,10 @@ function PhotoSlot({ category, children }: { category: CategoryCode; children: R
 
 /** Aucune photo libre connue pour ce lieu : c'est définitif. */
 function NoPhoto({ category }: { category: CategoryCode }) {
+  const isDark = useIsDark();
   return (
     <PhotoSlot category={category}>
-      {category === 'chateau' ? <Castle aria-hidden className="size-7" style={{ color: CATEGORIES.chateau.color }} strokeWidth={1.5} /> : <ImageOff aria-hidden className="size-4" />}
+      {category === 'chateau' ? <Castle aria-hidden className="size-7" style={{ color: categoryColor('chateau', isDark) }} strokeWidth={1.5} /> : <ImageOff aria-hidden className="size-4" />}
       Pas de photo pour ce lieu
     </PhotoSlot>
   );

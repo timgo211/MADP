@@ -13,7 +13,7 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
   return (
     <Drawer.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 z-40 bg-ink/30" />
+        <Drawer.Overlay className="fixed inset-0 z-40 bg-shade" />
         <Drawer.Content
           aria-describedby={undefined}
           className="fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-2xl border-t border-ink/15 bg-paper pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_30px_rgb(31_27_22/0.15)] outline-none"

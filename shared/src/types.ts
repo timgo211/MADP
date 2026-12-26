@@ -25,6 +25,8 @@ export interface PlaceSummary {
   name_local: string | null;
   /** Autre nom français, plus proche du nom officiel que celui affiché. */
   alias: string | null;
+  /** Déduite des coordonnées à l'export. Absente dans les collectivités, sans contours communaux. */
+  commune?: string;
 }
 
 export interface Place extends PlaceSummary {

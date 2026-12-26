@@ -13,7 +13,7 @@ const readAreas = async (file: string): Promise<Areas> => JSON.parse(await readF
 
 const read = (source: string) => readNormalized(source, normalizedPlace);
 
-const [unesco, merimee, wikidata, plus_beaux_villages, petites_cites, plus_beaux_detours, art_et_histoire, sites_classes, museofile, jardins_remarquables, maisons_des_illustres, architecture_contemporaine, selection, detailList, extractList, resolver] = await Promise.all([
+const [unesco, merimee, wikidata, plus_beaux_villages, petites_cites, plus_beaux_detours, art_et_histoire, sites_classes, museofile, jardins_remarquables, maisons_des_illustres, architecture_contemporaine, selection, detailList, extractList, articleList, resolver] = await Promise.all([
   read('unesco'),
   read('merimee'),
   read('wikidata'),
@@ -29,10 +29,12 @@ const [unesco, merimee, wikidata, plus_beaux_villages, petites_cites, plus_beaux
   readNormalized('merimee-selection', merimeeSelection),
   readNormalized('wikidata-details', wikidataDetails),
   readNormalized('wikipedia', wikipediaExtract),
+  readNormalized('wikipedia-articles', wikipediaExtract),
   DepartmentResolver.load(),
 ]);
 const details = new Map(detailList.map((detail) => [detail.wikidata_id, detail]));
-const extracts = new Map(extractList.map(({ wikidata_id, text }) => [wikidata_id, text]));
+// Une fiche complétée par la suite de son article garde ce texte plus long.
+const extracts = new Map([...extractList, ...articleList].map(({ wikidata_id, text }) => [wikidata_id, text]));
 
 const sources = { unesco, merimee: joinSelection(merimee, selection), wikidata, plus_beaux_villages, petites_cites, plus_beaux_detours, art_et_histoire, sites_classes, museofile, jardins_remarquables, maisons_des_illustres, architecture_contemporaine };
 const { located, rejects } = locate(Object.values(sources).flat(), details, (lat, lng) => resolver.resolve(lat, lng));

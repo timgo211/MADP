@@ -9,6 +9,13 @@ export interface Release {
 export const RELEASES: readonly Release[] = [
   {
     date: '2026-12-26',
+    title: 'Des fiches moins courtes',
+    changes: [
+      'Plus de 2 300 fiches qui tenaient en une phrase ont maintenant un vrai paragraphe, tiré de Wikipédia.',
+    ],
+  },
+  {
+    date: '2026-12-26',
     title: 'Tes visites, plus complètes',
     changes: [
       'Un lieu « Visité » garde sa date, les personnes avec qui tu y étais et jusqu\'à trois photos à toi.',

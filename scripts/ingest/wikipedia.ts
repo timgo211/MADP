@@ -7,7 +7,7 @@ import { ImportLog } from '../lib/log.ts';
 import { readNormalized, wikidataDetails, wikipediaExtract, writeNormalized, type WikipediaExtract } from '../lib/normalized.ts';
 import { RAW_DIR } from '../lib/paths.ts';
 import { chunk, shortHash } from '../lib/sparql.ts';
-import { truncate } from '../lib/text.ts';
+import { articleTitle, truncate } from '../lib/text.ts';
 
 const API = 'https://fr.wikipedia.org/w/api.php';
 /** Maximum accepté par l'API pour des introductions. */
@@ -21,8 +21,6 @@ interface ExtractResponse {
     pages: { title: string; extract?: string }[];
   };
 }
-
-const titleOf = (url: string): string => decodeURIComponent(url.replace(/^.*\/wiki\//, '')).replace(/_/g, ' ');
 
 const fetchBatch = (titles: string): Promise<string> =>
   cached(`wikipedia/${shortHash(titles)}.json`, () =>
@@ -58,7 +56,7 @@ async function readCache(): Promise<void> {
 
 const log = new ImportLog('wikipedia');
 const articles = (await readNormalized('wikidata-details', wikidataDetails)).flatMap(({ wikidata_id, url_wikipedia }) =>
-  url_wikipedia ? [{ wikidata_id, title: titleOf(url_wikipedia) }] : [],
+  url_wikipedia ? [{ wikidata_id, title: articleTitle(url_wikipedia) }] : [],
 );
 await readCache();
 const batches = chunk([...new Set(articles.map(({ title }) => title))].filter((title) => !known.has(title)), BATCH);

@@ -159,7 +159,16 @@ function attachLabels(groups: LocatedPlace[][], labels: readonly LocatedPlace[],
 }
 
 /** En dessous, une description ne dit guère plus que le nom : l'introduction de Wikipédia la remplace. */
-const SHORT_DESCRIPTION = 150;
+export const SHORT_DESCRIPTION = 150;
+
+type Described = Pick<Place, 'description' | 'description_source'>;
+
+/** Prend le texte de Wikipédia s'il dit plus qu'une description trop courte. Les textes déjà pris à Wikipédia peuvent toujours s'allonger. */
+export function withExtract({ description, description_source }: Described, extract: string | undefined): Described {
+  const length = description?.length ?? 0;
+  if (extract && extract.length > length && (length < SHORT_DESCRIPTION || description_source === 'wikipedia')) return { description: extract, description_source: 'wikipedia' };
+  return { description, description_source };
+}
 
 /** Château sans historique ni article : « Château de Vaux, commune de Fouchères, inscrit MH en 1978. » */
 function castleSummary(name: string, { commune, protection }: LocatedPlace): string {
@@ -167,7 +176,7 @@ function castleSummary(name: string, { commune, protection }: LocatedPlace): str
   return `${[label, commune && inCommune(commune), protection ?? 'protégé au titre des monuments historiques'].filter(Boolean).join(', ')}.`;
 }
 
-function describe(name: string, members: readonly LocatedPlace[], detail: WikidataDetails | undefined, extract: string | undefined): Pick<Place, 'description' | 'description_source'> {
+function describe(name: string, members: readonly LocatedPlace[], detail: WikidataDetails | undefined, extract: string | undefined): Described {
   const own = members.find((place) => place.description);
   const castle = members.find((place) => place.source === 'merimee' && place.categories.includes('chateau'));
   const [description, source] = own
@@ -175,10 +184,7 @@ function describe(name: string, members: readonly LocatedPlace[], detail: Wikida
     : castle
       ? [castleSummary(name, castle), castle.source]
       : [detail?.description ?? null, 'wikidata'];
-  if (extract && extract.length > (description?.length ?? 0) && (description?.length ?? 0) < SHORT_DESCRIPTION) {
-    return { description: extract, description_source: 'wikipedia' };
-  }
-  return { description, description_source: description ? source : null };
+  return withExtract({ description, description_source: description ? source : null }, extract);
 }
 
 export function combine(

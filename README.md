@@ -33,6 +33,7 @@ Ou étape par étape :
 | `npm run ingest:architecture` | Architecture contemporaine remarquable | `architecture_contemporaine.json` |
 | `npm run ingest:wikidata` | Légendes, mégalithes, mémoire, gastronomie, nature, sélection Mérimée, noms régionaux, photos créditées | `data/normalized/wikidata.json`, `merimee-selection.json`, `wikidata-details.json` |
 | `npm run ingest:wikipedia` | Introduction des articles, pour les fiches sans vraie description. Long : Wikipédia limite le débit | `data/normalized/wikipedia.json` |
+| `npm run ingest:articles` | Paragraphe suivant des articles, pour les fiches de moins de 150 caractères. Seul, il complète aussi `data/atlas/details/` sans nouvel import | `data/normalized/wikipedia-articles.json` |
 | `npm run communes` | Commune de chaque lieu, d'après ses coordonnées. Compris dans `merge` ; seul, il ne demande ni base ni nouvel import | `data/atlas/places.json` |
 | `npm run ingest:notoriety` | Nombre de pages Wikimedia de chaque lieu, pour trier par notoriété. À lancer après `merge` | `sitelinks.json`, `data/atlas/places.json` |
 | `npm run thumbs` | Photos des miniatures de la liste. Compris dans `merge` | `data/atlas/thumbs.json` |
@@ -111,5 +112,5 @@ La même liste s'affiche dans l'application, au bas de « Mes Pépites » (`web/
 - Plus Beaux Villages : ODbL. Une base publiée qui les contient doit rester sous ODbL.
 - Villes d'art et d'histoire, sites classés ou inscrits : catégories de Wikipédia, faute de liste nationale ouverte. Ces deux sources sont incomplètes.
 - Wikidata : CC0. Photos : Wikimedia Commons, auteur et licence enregistrés pour chaque photo.
-- Fond de carte : © contributeurs OpenStreetMap. Descriptions trop courtes remplacées par l'introduction de Wikipédia, CC BY-SA 4.0.
+- Fond de carte : © contributeurs OpenStreetMap. Descriptions trop courtes remplacées par l'introduction de Wikipédia, et par le paragraphe suivant si elle est courte, CC BY-SA 4.0.
 - Départements et communes : IGN via [france-geojson](https://github.com/gregoiredavid/france-geojson). Collectivités : côtes d'OpenStreetMap (ODbL) via [geo-maps](https://github.com/simonepri/geo-maps), et Natural Earth, domaine public, pour les Terres australes.

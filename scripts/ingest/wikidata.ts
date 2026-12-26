@@ -4,7 +4,7 @@
  * - merimee-selection.json : monuments historiques à garder (requête 6) ;
  * - wikidata-details.json : noms régionaux, descriptions et photos des lieux retenus (requêtes 5 et 7, Commons).
  */
-import { COLLECTIVITIES, type CategoryCode } from '@atlas/shared';
+import type { CategoryCode } from '@atlas/shared';
 import { fetchImages, fileNameOf } from '../lib/commons.ts';
 import { ImportLog } from '../lib/log.ts';
 import {
@@ -18,13 +18,14 @@ import {
   type NormalizedPlace,
   type WikidataDetails,
 } from '../lib/normalized.ts';
-import { classifyOverseas, type OverseasTypes } from '../lib/overseas.ts';
+import { classifyOverseas, overseasSummary, SURVEYED, type OverseasTypes } from '../lib/overseas.ts';
 import { chunk, entityId, sparql, sparqlBatches, type Row } from '../lib/sparql.ts';
 import { capitalize, parseNumber, safeUrl } from '../lib/text.ts';
 import {
   castlesAmongQuery,
   categoryQuery,
   detailsQuery,
+  factsQuery,
   famousMonumentsQuery,
   inFranceQuery,
   labelsQuery,
@@ -34,7 +35,6 @@ import {
   merimeeQuery,
   OVERSEAS_TYPES,
   protectedAmongQuery,
-  overseasMerimeeQuery,
   overseasQuery,
   subclassesQuery,
   TYPE_GROUPS,
@@ -48,7 +48,7 @@ const DETAILED_SOURCES = ['unesco', 'plus_beaux_villages', 'petites_cites', 'plu
 const MERIMEE_TARGET = 3000;
 const SUBCLASS_BATCH = 60;
 const ITEM_BATCH = 200;
-const CASTLE_BATCH = 400;
+const NOTICE_BATCH = 400;
 const CATEGORY_PAGE_LIMIT = 500;
 const RESTAURANT = 'Q11707';
 const RESTAURANT_LIMIT = 1500;
@@ -121,7 +121,10 @@ async function collectTypes(): Promise<void> {
   }
 }
 
-/** Requête 9, collectivité par collectivité. Les Terres australes, sans habitants, gardent les lieux des autres requêtes. */
+/** Lieux trouvés par la requête 9, et leur territoire. */
+const overseasIds = new Map<string, string>();
+
+/** Requête 9, territoire par territoire. */
 async function collectOverseas(): Promise<void> {
   const subtypes = async (types: Readonly<Record<string, string>>): Promise<Set<string>> => {
     const classes = new Set<string>();
@@ -130,14 +133,23 @@ async function collectOverseas(): Promise<void> {
   };
   const types: OverseasTypes = {
     nature: await subtypes(OVERSEAS_TYPES.nature),
+    islets: await subtypes(OVERSEAS_TYPES.islets),
     heritage: await subtypes(OVERSEAS_TYPES.heritage),
+    documented: await subtypes(OVERSEAS_TYPES.documented),
+    memory: await subtypes(OVERSEAS_TYPES.memory),
     museum: await subtypes(OVERSEAS_TYPES.museum),
   };
-  for (const [code, { name, bboxes }] of Object.entries(COLLECTIVITIES)) {
-    if (code === '984') continue;
+  for (const [code, territory] of Object.entries(SURVEYED)) {
+    const { name, bboxes } = territory;
     const rows = (await Promise.all(bboxes.map((bbox) => sparql(overseasQuery(bbox), `outre-mer-${code}`)))).flat();
-    const byCategory = Map.groupBy(rows, (row) => classifyOverseas(row, types));
-    const counts = [...byCategory].flatMap(([category, list]) => (category ? [`${category} ${collect(list, category)}`] : []));
+    const byCategory = new Map<CategoryCode, Row[]>();
+    for (const row of rows) {
+      for (const category of classifyOverseas(row, types, territory)) {
+        overseasIds.set(entityId(row.item), name);
+        byCategory.set(category, [...(byCategory.get(category) ?? []), row]);
+      }
+    }
+    const counts = [...byCategory].map(([category, list]) => `${category} ${collect(list, category)}`);
     console.log(`[wikidata] ${name} : ${counts.join(', ')} sur ${rows.length} éléments`);
   }
 }
@@ -161,6 +173,17 @@ async function collectProtectedMegaliths(): Promise<void> {
   console.log(`[wikidata] mégalithes protégés : ${found.size} sur ${megaliths.length}`);
 }
 
+/** Requête 6 bis : relie des notices à l'élément Wikidata qui porte leur numéro, le plus traduit s'il y en a plusieurs. */
+async function withItems(notices: readonly string[], label: string): Promise<MerimeeSelection[]> {
+  const items = new Map<string, { id: string; sitelinks: number }>();
+  for (const row of await sparqlBatches(notices, NOTICE_BATCH, merimeeItemsQuery, label)) {
+    const item = { id: entityId(row.item), sitelinks: Number(row.liens) };
+    const best = items.get(row.merimee ?? '');
+    if (!best || item.sitelinks > best.sitelinks || (item.sitelinks === best.sitelinks && item.id < best.id)) items.set(row.merimee ?? '', item);
+  }
+  return notices.map((merimee_id) => ({ merimee_id, wikidata_id: items.get(merimee_id)?.id ?? null, sitelinks: items.get(merimee_id)?.sitelinks ?? 0 }));
+}
+
 /** Requête 6 : les monuments les plus traduits d'abord. */
 async function selectMerimee(): Promise<MerimeeSelection[]> {
   const all = await readNormalized('merimee', normalizedPlace);
@@ -179,29 +202,14 @@ async function selectMerimee(): Promise<MerimeeSelection[]> {
 
   // Outre-mer, peu de monuments ont un article : on garde toutes les notices.
   const taken = new Set(selection.map((row) => row.merimee_id));
-  const items = new Map((await sparql(overseasMerimeeQuery, 'merimee-outre-mer')).map((row) => [row.merimee, row]));
-  const overseas = all
-    .filter((place) => place.dept?.startsWith('97') && !taken.has(place.source_id))
-    .map(({ source_id }) => {
-      const item = items.get(source_id);
-      return { merimee_id: source_id, wikidata_id: item ? entityId(item.item) : null, sitelinks: Number(item?.liens ?? 0) };
-    });
+  const overseas = await withItems(all.filter((place) => place.dept?.startsWith('97') && !taken.has(place.source_id)).map((place) => place.source_id), 'merimee-outre-mer');
   console.log(`[wikidata] Mérimée outre-mer : ${overseas.length} notices ajoutées, dont ${overseas.filter((row) => row.wikidata_id).length} connues de Wikidata`);
 
   // Châteaux et manoirs : on garde aussi toutes les notices, au-delà du plafond et même sans article.
   for (const row of overseas) taken.add(row.merimee_id);
   const missing = all.filter((place) => place.categories.includes('chateau') && !taken.has(place.source_id)).map((place) => place.source_id);
-  const castleItems = new Map<string, { id: string; sitelinks: number }>();
-  for (const row of await sparqlBatches(missing, CASTLE_BATCH, merimeeItemsQuery, 'chateaux')) {
-    const item = { id: entityId(row.item), sitelinks: Number(row.liens) };
-    const best = castleItems.get(row.merimee ?? '');
-    if (!best || item.sitelinks > best.sitelinks || (item.sitelinks === best.sitelinks && item.id < best.id)) castleItems.set(row.merimee ?? '', item);
-  }
-  const castles = missing.map((merimee_id) => {
-    const item = castleItems.get(merimee_id);
-    return { merimee_id, wikidata_id: item?.id ?? null, sitelinks: item?.sitelinks ?? 0 };
-  });
-  console.log(`[wikidata] châteaux : ${castles.length} notices ajoutées, dont ${castleItems.size} connues de Wikidata`);
+  const castles = await withItems(missing, 'chateaux');
+  console.log(`[wikidata] châteaux : ${castles.length} notices ajoutées, dont ${castles.filter((row) => row.wikidata_id).length} connues de Wikidata`);
   return [...selection, ...overseas, ...castles];
 }
 
@@ -266,6 +274,9 @@ const ids = new Set([
 const { details, files } = await loadDetails([...ids]);
 const byId = new Map(details.map((detail) => [detail.wikidata_id, detail]));
 
+const undocumented = [...overseasIds.keys()].filter((id) => !byId.get(id)?.url_wikipedia).sort();
+const summaries = new Map((await sparqlBatches(undocumented, ITEM_BATCH, factsQuery, 'outre-mer-faits')).map((row) => [entityId(row.item), overseasSummary(row, overseasIds.get(entityId(row.item)) ?? '')]));
+
 const places: NormalizedPlace[] = [];
 for (const [id, { lat, lng, categories }] of candidates) {
   const detail = byId.get(id);
@@ -277,7 +288,7 @@ for (const [id, { lat, lng, categories }] of candidates) {
     source: 'wikidata',
     source_id: id,
     name: detail.name,
-    description: detail.description,
+    description: summaries.get(id) ?? detail.description,
     categories: [...categories].sort(),
     lat,
     lng,

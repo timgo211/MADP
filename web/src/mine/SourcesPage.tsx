@@ -101,7 +101,7 @@ const SECTIONS: readonly { title: string; sources: readonly Source[] }[] = [
       {
         name: 'Wikidata',
         url: 'https://www.wikidata.org',
-        use: 'Lieux de légende, de mémoire, de gastronomie et de nature, outre-mer, noms régionaux et coordonnées.',
+        use: "Lieux de légende, de mémoire, de gastronomie et de nature, outre-mer, noms régionaux et coordonnées. Courte description des lieux sans article Wikipédia.",
         licenses: [LICENSES.cc0],
       },
     ],

@@ -219,13 +219,7 @@ export const merimeeQuery = `SELECT ?item ?merimee ?liens WHERE {
   ${FRENCH_ARTICLE}
 }`;
 
-/** 6 bis. Éléments portant un numéro Mérimée d'outre-mer, avec ou sans article. */
-export const overseasMerimeeQuery = `SELECT ?item ?merimee ?liens WHERE {
-  ?item wdt:P380 ?merimee ; wikibase:sitelinks ?liens .
-  FILTER(REGEX(?merimee, "^PA(97|00105|00135)"))
-}`;
-
-/** 6 ter. Éléments portant l'un de ces numéros Mérimée, avec ou sans article. */
+/** 6 bis. Éléments portant l'un de ces numéros Mérimée, avec ou sans article. */
 export const merimeeItemsQuery = (references: readonly string[]): string => `SELECT ?item ?merimee ?liens WHERE {
   VALUES ?merimee { ${quoted(references)} }
   ?item wdt:P380 ?merimee ; wikibase:sitelinks ?liens .
@@ -319,10 +313,31 @@ WHERE {
 
 /** Types cherchés outre-mer, sous-types compris. */
 export const OVERSEAS_TYPES = {
+  islets: { Q1402592: "groupe d'îles" },
   nature: { Q23442: 'île', Q23397: 'lac', Q8502: 'montagne', Q40080: 'plage', Q34038: "chute d'eau", Q35509: 'grotte' },
-  heritage: { Q24398318: 'bâtiment religieux', Q57821: 'fortification', Q39715: 'phare', Q839954: 'site archéologique', Q16560: 'palais' },
+  /** Gardés même sans photo ni article. */
+  heritage: { Q24398318: 'bâtiment religieux', Q57821: 'fortification', Q39715: 'phare', Q870455: 'bagne' },
+  documented: {
+    Q839954: 'site archéologique', Q16560: 'palais', Q1140316: 'colonie pénale', Q1406569: 'léproserie', Q1655611: 'maison de plantation',
+    Q16641077: 'habitation agricole coloniale', Q35112127: 'bâtiment historique', Q3950: 'villa', Q4989906: 'monument', Q39614: 'cimetière',
+    Q483453: 'fontaine', Q174782: 'place', Q3126170: 'kiosque à musique', Q167346: 'jardin botanique', Q272231: 'arboretum',
+    Q141267696: 'roche ornée', Q852190: 'épave',
+  },
+  memory: { Q870455: 'bagne', Q1140316: 'colonie pénale', Q575759: 'monument aux morts', Q5003624: 'mémorial', Q39614: 'cimetière' },
   museum: { Q33506: 'musée' },
 } as const;
+
+/** 9 bis. De quoi décrire en une phrase un lieu sans article. */
+export const factsQuery = (ids: readonly string[]): string => `SELECT ?item (SAMPLE(?texte) AS ?description) (SAMPLE(?type) AS ?nature)
+  (SAMPLE(?ville) AS ?commune) (MIN(STR(?date)) AS ?annee) (SAMPLE(?auteur) AS ?architecte)
+WHERE {
+  VALUES ?item { ${values(ids)} }
+  OPTIONAL { ?item schema:description ?texte . FILTER(LANG(?texte) = "fr") }
+  OPTIONAL { ?item wdt:P31/rdfs:label ?type . FILTER(LANG(?type) = "fr") }
+  OPTIONAL { ?item wdt:P131 ?lieu . ?lieu wdt:P374 [] ; rdfs:label ?ville . FILTER(LANG(?ville) = "fr") }
+  OPTIONAL { ?item wdt:P571 ?date }
+  OPTIONAL { ?item wdt:P84/rdfs:label ?auteur . FILTER(LANG(?auteur) = "fr") }
+} GROUP BY ?item`;
 
 export const FRENCH_TERRITORIES: ReadonlySet<string> = new Set(COUNTRIES.replaceAll('wd:', '').split(' '));
 
@@ -339,7 +354,6 @@ export function usedIds(): string[] {
     protectedAmongQuery(['Q142']),
     ...Object.values(OVERSEAS_TYPES).flatMap((types) => Object.keys(types).map(subclassesQuery)),
     overseasQuery([0, 0, 0, 0]),
-    overseasMerimeeQuery,
     merimeeItemsQuery([]),
     detailsQuery(['Q142']),
   ].join('\n');

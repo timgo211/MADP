@@ -2,7 +2,7 @@ import { mainCategory, regionsOf, type CategoryCode, type Place } from '@atlas/s
 import { isAnonymous, kilometers, LABEL_SOURCES, siteMatch } from './labels.ts';
 import { pickLocalName } from './languages.ts';
 import type { MerimeeSelection, NormalizedPlace, WikidataDetails } from './normalized.ts';
-import { normalizeName } from './text.ts';
+import { inCommune, normalizeName } from './text.ts';
 
 /** Deux lieux de même nom à moins de 500 m sont le même lieu. */
 const SAME_PLACE_KM = 0.5;
@@ -160,12 +160,6 @@ function attachLabels(groups: LocatedPlace[][], labels: readonly LocatedPlace[],
 
 /** En dessous, une description ne dit guère plus que le nom : l'introduction de Wikipédia la remplace. */
 const SHORT_DESCRIPTION = 150;
-
-/** « commune du Mans », « commune d'Albi ». */
-function inCommune(commune: string): string {
-  if (/^Les? /.test(commune)) return `commune ${commune.startsWith('Les') ? 'des' : 'du'} ${commune.replace(/^Les? /, '')}`;
-  return `commune ${/^[AEIOUÉÈÊÎÔ]/i.test(commune) ? "d'" : 'de '}${commune}`;
-}
 
 /** Château sans historique ni article : « Château de Vaux, commune de Fouchères, inscrit MH en 1978. » */
 function castleSummary(name: string, { commune, protection }: LocatedPlace): string {

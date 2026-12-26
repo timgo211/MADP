@@ -9,6 +9,15 @@ export interface Release {
 export const RELEASES: readonly Release[] = [
   {
     date: '2026-12-26',
+    title: 'Tes visites, plus complètes',
+    changes: [
+      'Un lieu « Visité » garde sa date, les personnes avec qui tu y étais et jusqu\'à trois photos à toi.',
+      'Les filtres retrouvent les lieux visités avec quelqu\'un, une année ou un mois donné.',
+      'La sauvegarde contient aussi tes photos. Au-delà de 50 Mo, elle peut se faire en ZIP.',
+    ],
+  },
+  {
+    date: '2026-12-26',
     title: 'Autour de moi et sur la route',
     changes: [
       '« Autour de moi » montre, sur la carte et en liste, les lieux à 10, 25 ou 50 km, du plus proche au plus loin.',

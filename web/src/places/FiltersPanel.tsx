@@ -1,8 +1,11 @@
 import { CATEGORIES, CATEGORY_CODES } from '@atlas/shared';
 import { useId, useMemo } from 'react';
 import { cn } from '../lib/cn.ts';
+import type { Flags } from '../mine/stats.ts';
+import { periodLabel, visitsByCompanion, visitsByPeriod } from '../mine/visits.ts';
 import { useAtlas } from '../store/atlas.ts';
 import { activeCount, matches, regionField, useFilters, useKeptPlaces, type RegionScheme } from '../store/filters.ts';
+import { useFlags } from '../store/flags.ts';
 import { RandomPlace } from '../nearby/RandomPlace.tsx';
 import { Button } from '../ui/button.tsx';
 import { CategoryDot } from './CategoryDot.tsx';
@@ -38,10 +41,24 @@ function Select({ label, value, all, options, onChange }: SelectProps) {
   );
 }
 
+/** Choix proposés. Celui en cours reste dans la liste même si plus aucune visite n'y répond. */
+function visitOptions(flags: Flags, companion: string | null, period: string | null): Record<'companions' | 'periods', { code: string; name: string }[]> {
+  const companions = visitsByCompanion(flags).map(({ value, count }) => ({ code: value, name: `${value} (${count.toLocaleString('fr')})` }));
+  if (companion && !companions.some(({ code }) => code === companion)) companions.push({ code: companion, name: companion });
+  const months = visitsByPeriod(flags, 7);
+  const periods = visitsByPeriod(flags, 4).flatMap((year) => [
+    { code: year.value, name: `${year.value}, toute l'année (${year.count.toLocaleString('fr')})` },
+    ...months.filter(({ value }) => value.startsWith(year.value)).map(({ value, count }) => ({ code: value, name: `${periodLabel(value)} (${count.toLocaleString('fr')})` })),
+  ]);
+  if (period && !periods.some(({ code }) => code === period)) periods.push({ code: period, name: periodLabel(period) });
+  return { companions, periods };
+}
+
 export function FiltersPanel({ onDone }: { onDone?: () => void }) {
   const { places, regions, departments } = useAtlas();
   const filters = useFilters();
-  const { categories, scheme, region, dept, localName, around } = filters;
+  const { categories, scheme, region, dept, localName, around, companion, period } = filters;
+  const flags = useFlags((state) => state.flags);
 
   const kept = useKeptPlaces();
   const count = kept.length;
@@ -50,12 +67,14 @@ export function FiltersPanel({ onDone }: { onDone?: () => void }) {
     const result = new Map<string, number>();
     let named = 0;
     for (const place of places) {
-      if (!matches(place, { categories: [], scheme, region, dept, localName: false, around })) continue;
+      if (!matches(place, { categories: [], scheme, region, dept, localName: false, around, companion, period }, flags[place.id])) continue;
       if (place.name_local) named++;
       for (const category of place.categories) result.set(category, (result.get(category) ?? 0) + 1);
     }
     return { totals: result, localNames: named };
-  }, [places, scheme, region, dept, around]);
+  }, [places, scheme, region, dept, around, companion, period, flags]);
+
+  const { companions, periods } = useMemo(() => visitOptions(flags, companion, period), [flags, companion, period]);
 
   const regionOptions = regions
     .filter(({ kind }) => kind === scheme || kind === 'collectivity')
@@ -102,6 +121,13 @@ export function FiltersPanel({ onDone }: { onDone?: () => void }) {
         <span className="text-ink/50 tabular-nums">{localNames.toLocaleString('fr')}</span>
       </label>
 
+      {(companions.length > 0 || periods.length > 0) && (
+        <div className="space-y-3">
+          {companions.length > 0 && <Select label="Visité avec" value={companion} all="Peu importe" options={companions} onChange={filters.setCompanion} />}
+          {periods.length > 0 && <Select label="Visité en" value={period} all="Toutes les dates" options={periods} onChange={filters.setPeriod} />}
+        </div>
+      )}
+
       <fieldset className="space-y-3">
         <legend className="mb-2 text-sm text-ink/70">Découpage des régions</legend>
         <div className="grid grid-cols-2 rounded-full border border-ink/20 p-1">
@@ -125,10 +151,10 @@ export function FiltersPanel({ onDone }: { onDone?: () => void }) {
 
       {onDone ? (
         <Button variant="primary" className="w-full" onClick={onDone}>
-          {count === 0 ? 'Aucun lieu' : `Voir les ${count.toLocaleString('fr')} lieux`}
+          {count === 0 ? 'Aucun lieu' : count === 1 ? 'Voir le lieu' : `Voir les ${count.toLocaleString('fr')} lieux`}
         </Button>
       ) : (
-        <p className="text-sm text-ink/70" aria-live="polite">{count.toLocaleString('fr')} lieux affichés</p>
+        <p className="text-sm text-ink/70" aria-live="polite">{count.toLocaleString('fr')} {count > 1 ? 'lieux affichés' : 'lieu affiché'}</p>
       )}
     </div>
   );

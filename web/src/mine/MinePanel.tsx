@@ -12,6 +12,8 @@ import { SourcesPage } from './SourcesPage.tsx';
 import { WhatsNewPage } from './WhatsNewPage.tsx';
 import { Badges } from './Badges.tsx';
 import { badgesOf } from './badges.ts';
+import { Visits } from './Visits.tsx';
+import { dayLabel } from './visits.ts';
 import { byCategory, byRegion, formatShare, mostVisited, progressBy, type Progress } from './stats.ts';
 
 const LISTS = {
@@ -116,6 +118,9 @@ function PlaceList({ view }: { view: keyof typeof LISTS }) {
             <span className="min-w-0 flex-1">
               <span className="block leading-snug">{place.name}</span>
               <span className="block text-sm text-ink/65">{names.get(place.dept)}</span>
+              {flag.status === 'visited' && (flag.visited_on || flag.companions?.length) && (
+                <span className="block text-sm text-ink/65">{[flag.visited_on && dayLabel(flag.visited_on), flag.companions?.length && `avec ${flag.companions.join(', ')}`].filter(Boolean).join(', ')}</span>
+              )}
               {flag.note.trim() && <span className="mt-1 line-clamp-2 text-sm italic">{flag.note}</span>}
             </span>
             {flag.rating && (
@@ -156,6 +161,7 @@ function Stats() {
         {top && <p className="mt-1 text-sm text-ink/70">Département le plus visité : {departments.find(({ code }) => code === top.code)?.name ?? top.code} ({top.visited.toLocaleString('fr')})</p>}
       </div>
       <Badges badges={badges} />
+      <Visits flags={flags} />
       <Bars title="Par catégorie" rows={categories.map((row) => ({ ...row, label: isCategory(row.code) ? CATEGORIES[row.code].label : row.code }))} />
       <Bars title="Par région" rows={areas.map((row) => ({ ...row, label: regionName(row.code) }))} />
     </div>

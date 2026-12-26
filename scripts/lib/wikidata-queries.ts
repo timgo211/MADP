@@ -225,6 +225,12 @@ export const merimeeItemsQuery = (references: readonly string[]): string => `SEL
   ?item wdt:P380 ?merimee ; wikibase:sitelinks ?liens .
 }`;
 
+/** 9. Notoriété : nombre de pages Wikimedia, toutes langues confondues, qui parlent d'un lieu. */
+export const sitelinksQuery = (ids: readonly string[]): string => `SELECT ?item ?liens WHERE {
+  VALUES ?item { ${values(ids)} }
+  ?item wikibase:sitelinks ?liens .
+}`;
+
 /** 6 quater. Lieux portant la référence de leur label dans la base Mérimée : « JAR0000247 », « ACR0000311 ». */
 const labelReferenceQuery = (prefix: string): string => `SELECT ?item ?reference ?nom ?lat ?lng ?liens WHERE {
   ?item wdt:P380 ?reference ; wikibase:sitelinks ?liens .

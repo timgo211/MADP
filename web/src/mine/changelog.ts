@@ -9,6 +9,14 @@ export interface Release {
 export const RELEASES: readonly Release[] = [
   {
     date: '2026-12-26',
+    title: 'Les lieux en liste',
+    changes: [
+      'Le bouton « Liste » de la carte montre les lieux des filtres, avec photo, statut et note.',
+      'Tri par notoriété, nom, visites, note ou ajout récent.',
+    ],
+  },
+  {
+    date: '2026-12-26',
     title: 'Plus confortable en route',
     changes: [
       '« Y aller » ouvre un lieu dans Plans, Google Maps ou Waze, et retient ton choix.',

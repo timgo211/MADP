@@ -27,6 +27,8 @@ export interface PlaceSummary {
   alias: string | null;
   /** Déduite des coordonnées à l'export. Absente dans les collectivités, sans contours communaux. */
   commune?: string;
+  /** Notoriété : nombre de pages Wikimedia sur ce lieu. Absente si Wikidata n'en connaît aucune. */
+  links?: number;
 }
 
 export interface Place extends PlaceSummary {

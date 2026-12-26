@@ -66,6 +66,9 @@ export type WikidataDetails = z.infer<typeof wikidataDetails>;
 export const wikipediaExtract = z.object({ wikidata_id: wikidataId, text });
 export type WikipediaExtract = z.infer<typeof wikipediaExtract>;
 
+export const sitelinks = z.object({ wikidata_id: wikidataId, sitelinks: z.number().int() });
+export type Sitelinks = z.infer<typeof sitelinks>;
+
 /** Contrôle puis écrit data/normalized/<file>.json, une ligne par entrée. */
 export async function writeNormalized<T>(file: string, schema: z.ZodType<T>, rows: readonly T[]): Promise<void> {
   const checked = z.array(schema).parse(rows);

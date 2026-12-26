@@ -8,7 +8,7 @@ export type PackedPlace = Omit<PlaceSummary, 'category' | 'region_current' | 're
 /** Cinq décimales font un mètre. */
 const round = (degrees: number): number => Number(degrees.toFixed(5));
 
-export const packPlace = ({ id, name, categories, lat, lng, dept, name_local, alias, commune }: PlaceSummary): PackedPlace => ({
+export const packPlace = ({ id, name, categories, lat, lng, dept, name_local, alias, commune, links }: PlaceSummary): PackedPlace => ({
   id,
   name,
   categories,
@@ -18,6 +18,7 @@ export const packPlace = ({ id, name, categories, lat, lng, dept, name_local, al
   ...(name_local && { name_local }),
   ...(alias && { alias }),
   ...(commune && { commune }),
+  ...(links && { links }),
 });
 
 export const unpackPlace = (packed: PackedPlace): PlaceSummary => ({

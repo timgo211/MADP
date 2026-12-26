@@ -44,7 +44,7 @@ it("rend exactement l'état exporté : statuts, favoris, avis, étoiles, itinér
   await useFlags.getState().update('Q1', { status: 'visited', rating: 5, note: 'Superbe « vue » \n à midi 🌄' });
   await useFlags.getState().update('Q2', { status: 'to_visit', is_favorite: true });
   await useItineraries.getState().restore([itinerary]);
-  useSettings.getState().change({ theme: 'dark', gps: 'waze', radius: 50 });
+  useSettings.getState().change({ theme: 'dark', gps: 'waze', radius: 50, sort: 'rating' });
   const before = await onDisk();
   const file = JSON.stringify(currentBackup());
 

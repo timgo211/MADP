@@ -1,9 +1,10 @@
-import { Gem, LocateFixed, Map as MapIcon, Route, Search, SlidersHorizontal, WifiOff } from 'lucide-react';
+import { Gem, List, LocateFixed, Map as MapIcon, Route, Search, SlidersHorizontal, WifiOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ItinerariesPanel } from './itineraries/ItinerariesPanel.tsx';
 import { ItineraryCard } from './itineraries/ItineraryCard.tsx';
 import { useItineraries } from './itineraries/store.ts';
 import { cn } from './lib/cn.ts';
+import { ListPanel } from './list/ListPanel.tsx';
 import { useIsOnline } from './lib/offline.ts';
 import { currentPosition } from './lib/position.ts';
 import { useIsDesktop } from './lib/useMediaQuery.ts';
@@ -36,7 +37,7 @@ export function App() {
   const loadFlags = useFlags((state) => state.load);
   const loadItineraries = useItineraries((state) => state.load);
   const isOnline = useIsOnline();
-  const { tab, setTab, selectedId, select, filtersOpen, setFiltersOpen, setSearchOpen } = useUi();
+  const { tab, setTab, selectedId, select, filtersOpen, setFiltersOpen, setSearchOpen, listOpen, setListOpen } = useUi();
   const filterCount = useFilters(activeCount);
   const [columnOpen, setColumnOpen] = useState(true);
 
@@ -53,9 +54,12 @@ export function App() {
 
   const openTab = (next: Tab) => {
     setTab(next);
+    setListOpen(false);
     setColumnOpen(true);
     if (!isDesktop) select(null);
   };
+  // Sur ordinateur, le bouton « Liste » remplace le panneau de gauche ; sur téléphone, il couvre la carte.
+  const showList = tab === 'map' && listOpen;
   const page = tab === 'itineraries' ? <ItinerariesPanel /> : tab === 'mine' ? <MinePanel /> : null;
 
   return (
@@ -77,8 +81,8 @@ export function App() {
 
       <div className="relative flex min-h-0 flex-1">
         {isDesktop && (
-          <aside inert={!columnOpen} className={cn('shrink-0 overflow-x-hidden overflow-y-auto border-r border-ink/15 bg-paper transition-[width] duration-300', columnOpen ? (page ? 'w-96' : 'w-80') : 'w-0 border-r-0')}>
-            {page ? <div className="w-96">{page}</div> : <div className="w-80"><FiltersPanel /></div>}
+          <aside inert={!columnOpen} className={cn('shrink-0 overflow-x-hidden border-r border-ink/15 bg-paper transition-[width] duration-300', showList ? 'overflow-y-hidden' : 'overflow-y-auto', columnOpen ? (page || showList ? 'w-96' : 'w-80') : 'w-0 border-r-0')}>
+            {page ? <div className="w-96">{page}</div> : showList ? <div className="h-full w-96"><ListPanel /></div> : <div className="w-80"><FiltersPanel /></div>}
           </aside>
         )}
         <main className="relative min-w-0 flex-1 overflow-hidden">
@@ -89,11 +93,25 @@ export function App() {
             {(tab !== 'itineraries' || !columnOpen) && <ItineraryCard onOpen={() => openTab('itineraries')} />}
             <OverseasBar />
             <div className="pointer-events-none! flex items-end justify-between *:pointer-events-auto">
-              <Button className="shadow-md" aria-expanded={isDesktop ? columnOpen : filtersOpen} onClick={() => (isDesktop ? setColumnOpen(!columnOpen) : setFiltersOpen(true))}>
-                <SlidersHorizontal aria-hidden />
-                {isDesktop && page ? (columnOpen ? 'Masquer le panneau' : 'Afficher le panneau') : isDesktop && columnOpen ? 'Masquer les filtres' : 'Filtres'}
-                {filterCount > 0 && <span className="rounded-full bg-ink px-1.5 text-xs leading-5 text-paper tabular-nums">{filterCount}</span>}
-              </Button>
+              <div className="flex gap-2">
+                <Button className="shadow-md" aria-expanded={isDesktop ? columnOpen : filtersOpen} onClick={() => (isDesktop ? setColumnOpen(!columnOpen) : setFiltersOpen(true))}>
+                  <SlidersHorizontal aria-hidden />
+                  {isDesktop && (page || showList) ? (columnOpen ? 'Masquer le panneau' : 'Afficher le panneau') : isDesktop && columnOpen ? 'Masquer les filtres' : 'Filtres'}
+                  {filterCount > 0 && <span className="rounded-full bg-ink px-1.5 text-xs leading-5 text-paper tabular-nums">{filterCount}</span>}
+                </Button>
+                {!showList && (
+                  <Button
+                    className="shadow-md"
+                    onClick={() => {
+                      setTab('map');
+                      setListOpen(true);
+                      setColumnOpen(true);
+                    }}
+                  >
+                    <List aria-hidden />Liste
+                  </Button>
+                )}
+              </div>
               <LocateButton />
             </div>
           </div>
@@ -108,6 +126,7 @@ export function App() {
             </aside>
           )}
         </main>
+        {!isDesktop && showList && <div className="absolute inset-0 z-20 bg-paper"><ListPanel /></div>}
         {!isDesktop && page && <div className="absolute inset-0 z-20 overflow-y-auto overscroll-contain bg-paper">{page}</div>}
       </div>
 

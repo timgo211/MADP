@@ -2,6 +2,7 @@ import { unpackPlace, type Department, type PackedPlace, type Place, type PlaceD
 import departmentsUrl from '../../../data/atlas/departments.json?url';
 import placesUrl from '../../../data/atlas/places.json?url';
 import regionsUrl from '../../../data/atlas/regions.json?url';
+import thumbsUrl from '../../../data/atlas/thumbs.json?url';
 
 async function get<T>(url: string, priority: RequestPriority = 'auto'): Promise<T> {
   const response = await fetch(url, { priority });
@@ -11,6 +12,8 @@ async function get<T>(url: string, priority: RequestPriority = 'auto'): Promise<
 
 export const fetchPlaces = async (): Promise<PlaceSummary[]> => (await get<PackedPlace[]>(placesUrl)).map(unpackPlace);
 export const fetchRegions = (): Promise<Region[]> => get(regionsUrl);
+/** Chemin Wikimedia Commons de la première photo de chaque lieu. */
+export const fetchThumbs = (): Promise<Record<string, string>> => get(thumbsUrl);
 export const fetchDepartments = (): Promise<Department[]> => get(departmentsUrl);
 
 const detailsUrls = import.meta.glob<string>('../../../data/atlas/details/*.json', { query: '?url', import: 'default', eager: true });

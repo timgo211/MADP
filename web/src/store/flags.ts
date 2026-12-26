@@ -11,9 +11,11 @@ export interface Flag {
   rating: number | null;
   note: string;
   updated_at: string;
+  /** Première annotation du lieu. Absente des notes prises avant la vue liste. */
+  added_at?: string;
 }
 
-type FlagPatch = Partial<Omit<Flag, 'place_id' | 'updated_at'>>;
+type FlagPatch = Partial<Omit<Flag, 'place_id' | 'updated_at' | 'added_at'>>;
 
 interface FlagsState {
   flags: Readonly<Record<string, Flag>>;
@@ -48,7 +50,11 @@ export const useFlags = create<FlagsState>((set, get) => ({
     set(({ flags }) => ({ flags: { ...flags, ...Object.fromEntries(incoming.map((flag) => [flag.place_id, flag])) } }));
   },
   update: async (placeId, patch) => {
-    const flag: Flag = { ...(get().flags[placeId] ?? emptyFlag(placeId)), ...patch, updated_at: new Date().toISOString() };
+    const now = new Date().toISOString();
+    const known = get().flags[placeId];
+    // Un lieu entièrement vidé puis repris compte comme un nouvel ajout.
+    const start = known && !isEmpty(known) ? known : { ...emptyFlag(placeId), added_at: now };
+    const flag: Flag = { ...start, ...patch, updated_at: now };
     set(({ flags }) => ({ flags: { ...flags, [placeId]: flag } }));
     try {
       const db = await localDb();

@@ -30,7 +30,7 @@ export const AROUND_SOURCE = 'around';
 export const PLACES_SOURCE = 'places';
 const EMPTY = { type: 'FeatureCollection', features: [] } as const;
 
-export function mapStyle(isDark: boolean): StyleSpecification {
+export function mapStyle(isDark: boolean, hasRelief = false): StyleSpecification {
   const { INK, PAPER, OUTSIDE, ROUTE, OCHRE } = isDark ? DARK : LIGHT;
   const pinColor = ['match', ['get', 'category'], ...CATEGORY_CODES.flatMap((code) => [code, categoryColor(code, isDark)]), INK] as unknown as ExpressionSpecification;
   return {
@@ -54,12 +54,13 @@ export function mapStyle(isDark: boolean): StyleSpecification {
         // Fond délavé : la carte doit rester derrière les lieux.
         paint: {
           'raster-saturation': -0.75,
-          'raster-contrast': -0.05,
+          // Les noms sont dessinés dans les tuiles : sous l'ombrage, en sombre, il faut les éclaircir.
+          'raster-contrast': isDark && hasRelief ? 0.45 : -0.05,
           // En sombre, les mêmes tuiles inversées : rien de plus à télécharger ni à garder hors ligne. La rotation rend leurs teintes aux forêts et à l'eau.
           'raster-brightness-min': isDark ? 1 : 0,
           'raster-brightness-max': isDark ? 0 : 1,
           'raster-hue-rotate': isDark ? 180 : 0,
-          'raster-opacity': ['interpolate', ['linear'], ['zoom'], 5, 0.35, 9, 0.6, 14, 0.8],
+          'raster-opacity': ['interpolate', ['linear'], ['zoom'], 5, 0.35, 9, isDark && hasRelief ? 1 : 0.6, 14, isDark && hasRelief ? 1 : 0.8],
         },
       },
       {
@@ -127,8 +128,8 @@ export function mapStyle(isDark: boolean): StyleSpecification {
 }
 
 /** Change les couleurs sans recharger la carte ni ses lieux. */
-export function recolor(map: MapLibreMap, isDark: boolean): void {
-  for (const { id, paint } of mapStyle(isDark).layers) {
+export function recolor(map: MapLibreMap, isDark: boolean, hasRelief: boolean): void {
+  for (const { id, paint } of mapStyle(isDark, hasRelief).layers) {
     for (const [property, value] of Object.entries(paint ?? {})) map.setPaintProperty(id, property as Parameters<MapLibreMap['setPaintProperty']>[1], value);
   }
 }

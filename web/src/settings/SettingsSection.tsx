@@ -21,6 +21,21 @@ export function SettingsSection() {
           </button>
         ))}
       </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={settings.relief}
+        onClick={() => change({ relief: !settings.relief })}
+        className="group flex min-h-11 w-full items-center gap-4 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-ochre"
+      >
+        <span className="flex-1">
+          <span className="block font-medium">Relief</span>
+          <span className="block text-sm text-ink/65">Ombre les montagnes et les gorges. Télécharge un peu plus de données.</span>
+        </span>
+        <span aria-hidden className="h-7 w-12 shrink-0 rounded-full border border-ink/30 p-0.5 transition-colors group-aria-checked:bg-ink">
+          <span className="block size-5.5 rounded-full bg-ink/50 transition-transform group-aria-checked:translate-x-5 group-aria-checked:bg-paper" />
+        </span>
+      </button>
     </section>
   );
 }

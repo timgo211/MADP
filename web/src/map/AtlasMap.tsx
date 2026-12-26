@@ -4,13 +4,16 @@ import { AttributionControl, LngLatBounds, Map as MapLibreMap, Marker, setWorker
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useEffect, useRef, useState } from 'react';
 import { coordinatesOf, useItineraries } from '../itineraries/store.ts';
+import { useIsOnline } from '../lib/offline.ts';
 import { useIsDesktop } from '../lib/useMediaQuery.ts';
+import { useSettings } from '../settings/store.ts';
 import { useIsDark } from '../settings/theme.ts';
 import { useAtlas } from '../store/atlas.ts';
 import { useFilters, useKeptPlaces } from '../store/filters.ts';
 import { useUi } from '../store/ui.ts';
 import { departmentBubbles, regionBubbles, type Bubble } from './groups.ts';
 import { circle } from '../nearby/circle.ts';
+import { isReliefMissing, showRelief, useMissingRelief } from './relief.ts';
 import { AROUND_SOURCE, DEPARTMENT_MAX_ZOOM, mapStyle, PLACES_SOURCE, recolor, REGION_MAX_ZOOM, ROUTE_SOURCE } from './style.ts';
 
 setWorkerUrl(workerUrl);
@@ -22,6 +25,11 @@ export const PANEL_WIDTH = 400;
 type Level = 'region' | 'department' | 'place';
 const levelAt = (zoom: number): Level =>
   zoom < REGION_MAX_ZOOM ? 'region' : zoom < DEPARTMENT_MAX_ZOOM ? 'department' : 'place';
+
+const viewOf = (map: MapLibreMap) => {
+  const bounds = map.getBounds();
+  return { zoom: map.getZoom(), bounds: [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()] as const };
+};
 
 const toFeatures = (places: readonly PlaceSummary[]) => ({
   type: 'FeatureCollection' as const,
@@ -57,6 +65,8 @@ export function AtlasMap() {
   const isDesktop = useIsDesktop();
   const isDark = useIsDark();
   const startsDark = useRef(isDark);
+  const hasRelief = useSettings((state) => state.settings.relief);
+  const isOnline = useIsOnline();
 
   const { places, regions, departments } = useAtlas();
   const { scheme, around } = useFilters();
@@ -93,8 +103,17 @@ export function AtlasMap() {
   }, [setCenter]);
 
   useEffect(() => {
-    if (map) recolor(map, isDark);
-  }, [map, isDark]);
+    if (map) recolor(map, isDark, hasRelief);
+  }, [map, isDark, hasRelief]);
+
+  useEffect(() => {
+    if (map) showRelief(map, hasRelief, isDark);
+  }, [map, hasRelief, isDark]);
+
+  // Une tuile manquée n'est pas redemandée par la carte : au retour du réseau, on la recharge.
+  useEffect(() => {
+    if (map && isOnline && hasRelief && useMissingRelief.getState().missing.size > 0) showRelief(map, hasRelief, isDark);
+  }, [isOnline]);
 
   // Clics sur les pins et les amas.
   useEffect(() => {
@@ -209,5 +228,21 @@ export function AtlasMap() {
     return () => void marker.remove();
   }, [map, places, selectedId, isDesktop, isDark]);
 
-  return <div ref={container} className="size-full" role="region" aria-label="Carte des lieux" />;
+  return (
+    <>
+      <div ref={container} className="size-full" role="region" aria-label="Carte des lieux" />
+      {map && hasRelief && !isOnline && <ReliefNotice map={map} />}
+    </>
+  );
+}
+
+function ReliefNotice({ map }: { map: MapLibreMap }) {
+  const missing = useMissingRelief((state) => state.missing);
+  const [view, setView] = useState(() => viewOf(map));
+  useEffect(() => {
+    const subscription = map.on('moveend', () => setView(viewOf(map)));
+    return () => subscription.unsubscribe();
+  }, [map]);
+  if (!isReliefMissing(missing, view)) return null;
+  return <p role="status" className="pointer-events-none absolute top-16 left-1/2 z-10 -translate-x-1/2 rounded-full border border-ink/20 bg-paper px-3.5 py-1.5 text-sm whitespace-nowrap shadow-md">Relief indisponible hors ligne</p>;
 }

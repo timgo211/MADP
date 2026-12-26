@@ -9,6 +9,11 @@ export interface Release {
 export const RELEASES: readonly Release[] = [
   {
     date: '2026-12-26',
+    title: 'Le relief sur la carte',
+    changes: ['Un ombrage léger révèle montagnes, gorges et volcans. À allumer dans Mes Pépites, Apparence.', 'Hors ligne, le relief reste visible là où tu es déjà passé.'],
+  },
+  {
+    date: '2026-12-26',
     title: 'Des lieux au bon endroit',
     changes: ['29 lieux mal placés sur la carte ont retrouvé leur vraie position, parfois à plus de 100 km.'],
   },

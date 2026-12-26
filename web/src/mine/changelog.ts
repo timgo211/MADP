@@ -9,6 +9,15 @@ export interface Release {
 export const RELEASES: readonly Release[] = [
   {
     date: '2026-12-26',
+    title: 'Autour de moi et sur la route',
+    changes: [
+      '« Autour de moi » montre, sur la carte et en liste, les lieux à 10, 25 ou 50 km, du plus proche au plus loin.',
+      'Chaque itinéraire propose les pépites à 5, 15 ou 30 km de sa route.',
+      'Dix badges à débloquer dans les statistiques, avec ta progression.',
+    ],
+  },
+  {
+    date: '2026-12-26',
     title: 'Les lieux en liste',
     changes: [
       'Le bouton « Liste » de la carte montre les lieux des filtres, avec photo, statut et note.',

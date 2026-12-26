@@ -32,3 +32,9 @@ export function formatShare({ visited, total }: Progress): string {
   const digits = share > 0 && share < 0.1 ? 1 : 0;
   return share.toLocaleString('fr', { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
+
+/** Groupe qui compte le plus de visites, pas la plus grande part. Nul sans visite. */
+export function mostVisited(groups: readonly Progress[]): Progress | null {
+  const [first] = groups.toSorted((a, b) => b.visited - a.visited);
+  return first && first.visited > 0 ? first : null;
+}

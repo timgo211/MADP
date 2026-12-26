@@ -2,8 +2,8 @@ import { categoryColor, CATEGORY_CODES } from '@atlas/shared';
 import type { ExpressionSpecification, Map as MapLibreMap, StyleSpecification } from 'maplibre-gl';
 import { geoUrl } from './geo.ts';
 
-const LIGHT = { INK: '#1F1B16', PAPER: '#F5EFE6', OUTSIDE: '#E8E0D1', ROUTE: '#9C3F2E' };
-const DARK = { INK: '#EDE4D6', PAPER: '#1B1815', OUTSIDE: '#12100E', ROUTE: '#E58A76' };
+const LIGHT = { INK: '#1F1B16', PAPER: '#F5EFE6', OUTSIDE: '#E8E0D1', ROUTE: '#9C3F2E', OCHRE: '#B8884A' };
+const DARK = { INK: '#EDE4D6', PAPER: '#1B1815', OUTSIDE: '#12100E', ROUTE: '#E58A76', OCHRE: '#D0A165' };
 
 /** Zoom en dessous duquel on regroupe par région, puis par département. */
 export const REGION_MAX_ZOOM = 6;
@@ -26,11 +26,12 @@ const outline = (color: string, source: string, minzoom: number, maxzoom: number
   }) as const;
 
 export const ROUTE_SOURCE = 'route';
+export const AROUND_SOURCE = 'around';
 export const PLACES_SOURCE = 'places';
 const EMPTY = { type: 'FeatureCollection', features: [] } as const;
 
 export function mapStyle(isDark: boolean): StyleSpecification {
-  const { INK, PAPER, OUTSIDE, ROUTE } = isDark ? DARK : LIGHT;
+  const { INK, PAPER, OUTSIDE, ROUTE, OCHRE } = isDark ? DARK : LIGHT;
   const pinColor = ['match', ['get', 'category'], ...CATEGORY_CODES.flatMap((code) => [code, categoryColor(code, isDark)]), INK] as unknown as ExpressionSpecification;
   return {
     version: 8,
@@ -40,6 +41,7 @@ export function mapStyle(isDark: boolean): StyleSpecification {
       'regions-legacy': { type: 'geojson', data: geoUrl('regions-legacy') },
       departments: { type: 'geojson', data: geoUrl('departments') },
       outside: { type: 'geojson', data: geoUrl('outside') },
+      [AROUND_SOURCE]: { type: 'geojson', data: EMPTY },
       [ROUTE_SOURCE]: { type: 'geojson', data: EMPTY },
       [PLACES_SOURCE]: { type: 'geojson', data: EMPTY, cluster: true, clusterRadius: 24, clusterMaxZoom: 12 },
     },
@@ -71,6 +73,8 @@ export function mapStyle(isDark: boolean): StyleSpecification {
       outline(INK, 'regions-current', 0, 24, 1.4),
       outline(INK, 'regions-legacy', 0, 24, 1.4),
       outline(INK, 'departments', REGION_MAX_ZOOM, 24, 0.6),
+      { id: AROUND_SOURCE, type: 'fill', source: AROUND_SOURCE, layout: { visibility: 'none' }, paint: { 'fill-color': OCHRE, 'fill-opacity': 0.12 } },
+      { id: 'around-edge', type: 'line', source: AROUND_SOURCE, layout: { visibility: 'none' }, paint: { 'line-color': OCHRE, 'line-width': 2, 'line-dasharray': [3, 2] } },
       {
         id: ROUTE_SOURCE,
         type: 'line',

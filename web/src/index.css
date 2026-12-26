@@ -85,6 +85,17 @@ body {
   pointer-events: none;
 }
 
+/* Ma position. */
+.atlas-me {
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--color-paper);
+  border-radius: 50%;
+  background: var(--color-ochre);
+  box-shadow: 0 0 0 1.5px var(--color-ink);
+  pointer-events: none;
+}
+
 /* Posé sur le pin, qui reste cliquable, et devant les bulles : un numéro d'étape à demi caché se lirait mal. */
 .atlas-stop {
   z-index: 2;

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { distance, formatDistance, formatDuration, roadRoute, simplify, straightRoute } from './routing.ts';
+import { distance, formatDistance, formatNearby, formatDuration, roadRoute, simplify, straightRoute } from './routing.ts';
 import type { Coordinates } from './types.ts';
 
 const PARIS: Coordinates = [2.3522, 48.8566];
@@ -57,4 +57,8 @@ describe('formats', () => {
     expect(formatDuration(3_900)).toBe('1 h 05');
     expect(formatDuration(1_500)).toBe('25 min');
   });
+});
+
+it('donne les petites distances en mètres', () => {
+  expect([3, 123, 994, 1500].map(formatNearby)).toEqual(['10 m', '120 m', '990 m', '1,5 km']);
 });

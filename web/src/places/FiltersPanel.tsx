@@ -2,7 +2,7 @@ import { CATEGORIES, CATEGORY_CODES } from '@atlas/shared';
 import { useId, useMemo } from 'react';
 import { cn } from '../lib/cn.ts';
 import { useAtlas } from '../store/atlas.ts';
-import { activeCount, matches, regionField, useFilters, type RegionScheme } from '../store/filters.ts';
+import { activeCount, matches, regionField, useFilters, useKeptPlaces, type RegionScheme } from '../store/filters.ts';
 import { RandomPlace } from '../nearby/RandomPlace.tsx';
 import { Button } from '../ui/button.tsx';
 import { CategoryDot } from './CategoryDot.tsx';
@@ -41,24 +41,21 @@ function Select({ label, value, all, options, onChange }: SelectProps) {
 export function FiltersPanel({ onDone }: { onDone?: () => void }) {
   const { places, regions, departments } = useAtlas();
   const filters = useFilters();
-  const { categories, scheme, region, dept, localName } = filters;
+  const { categories, scheme, region, dept, localName, around } = filters;
 
-  const kept = useMemo(
-    () => places.filter((place) => matches(place, { categories, scheme, region, dept, localName })),
-    [places, categories, scheme, region, dept, localName],
-  );
+  const kept = useKeptPlaces();
   const count = kept.length;
   // Nombre de lieux par catégorie dans la zone choisie, pour ne pas cocher à l'aveugle.
   const { totals, localNames } = useMemo(() => {
     const result = new Map<string, number>();
     let named = 0;
     for (const place of places) {
-      if (!matches(place, { categories: [], scheme, region, dept, localName: false })) continue;
+      if (!matches(place, { categories: [], scheme, region, dept, localName: false, around })) continue;
       if (place.name_local) named++;
       for (const category of place.categories) result.set(category, (result.get(category) ?? 0) + 1);
     }
     return { totals: result, localNames: named };
-  }, [places, scheme, region, dept]);
+  }, [places, scheme, region, dept, around]);
 
   const regionOptions = regions
     .filter(({ kind }) => kind === scheme || kind === 'collectivity')

@@ -1,4 +1,6 @@
 import type { PlaceSummary } from '@atlas/shared';
+import { distance } from '../itineraries/routing.ts';
+import type { Coordinates } from '../itineraries/types.ts';
 import type { Sort } from '../settings/store.ts';
 import type { Flag } from '../store/flags.ts';
 
@@ -18,7 +20,11 @@ const byNotoriety = (a: PlaceSummary, b: PlaceSummary): number => (b.links ?? 0)
 const addedAt = (flag: Flag | undefined): string => flag?.added_at ?? flag?.updated_at ?? '';
 
 /** À égalité, le plus connu passe devant. */
-export function sortPlaces(places: readonly PlaceSummary[], sort: Sort, flags: Readonly<Record<string, Flag>>): PlaceSummary[] {
+export function sortPlaces(places: readonly PlaceSummary[], sort: Sort | 'distance', flags: Readonly<Record<string, Flag>>, center?: Coordinates): PlaceSummary[] {
+  if (sort === 'distance') {
+    if (!center) return [...places];
+    return places.map((place) => ({ place, away: distance(center, [place.lng, place.lat]) })).sort((a, b) => a.away - b.away).map(({ place }) => place);
+  }
   if (sort === 'name') return places.toSorted((a, b) => collator.compare(a.name, b.name));
   const visited = ({ id }: PlaceSummary): number => (flags[id]?.status === 'visited' ? 1 : 0);
   const compare: Record<Exclude<Sort, 'name'>, (a: PlaceSummary, b: PlaceSummary) => number> = {

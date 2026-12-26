@@ -2,15 +2,16 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { categoryColor, type PlaceSummary } from '@atlas/shared';
 import { AttributionControl, LngLatBounds, Map as MapLibreMap, Marker, setWorkerUrl, type GeoJSONSource, type MapGeoJSONFeature } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { coordinatesOf, useItineraries } from '../itineraries/store.ts';
 import { useIsDesktop } from '../lib/useMediaQuery.ts';
 import { useIsDark } from '../settings/theme.ts';
 import { useAtlas } from '../store/atlas.ts';
-import { matches, useFilters } from '../store/filters.ts';
+import { useFilters, useKeptPlaces } from '../store/filters.ts';
 import { useUi } from '../store/ui.ts';
 import { departmentBubbles, regionBubbles, type Bubble } from './groups.ts';
-import { DEPARTMENT_MAX_ZOOM, mapStyle, PLACES_SOURCE, recolor, REGION_MAX_ZOOM, ROUTE_SOURCE } from './style.ts';
+import { circle } from '../nearby/circle.ts';
+import { AROUND_SOURCE, DEPARTMENT_MAX_ZOOM, mapStyle, PLACES_SOURCE, recolor, REGION_MAX_ZOOM, ROUTE_SOURCE } from './style.ts';
 
 setWorkerUrl(workerUrl);
 
@@ -58,14 +59,10 @@ export function AtlasMap() {
   const startsDark = useRef(isDark);
 
   const { places, regions, departments } = useAtlas();
-  const { categories, scheme, region, dept, localName } = useFilters();
+  const { scheme, around } = useFilters();
+  const visible = useKeptPlaces();
   const { selectedId, select, target, frame, flyTo, setCenter } = useUi();
   const itinerary = useItineraries(({ itineraries, currentId }) => (currentId ? itineraries[currentId] : undefined));
-
-  const visible = useMemo(
-    () => places.filter((place) => matches(place, { categories, scheme, region, dept, localName })),
-    [places, categories, scheme, region, dept, localName],
-  );
 
   useEffect(() => {
     if (!container.current) return;
@@ -157,6 +154,24 @@ export function AtlasMap() {
     const bounds = rest.reduce((box, point) => box.extend(point), new LngLatBounds(first, first));
     map.fitBounds(bounds, { padding: { top: 60, right: 50, bottom: 200, left: 50 }, maxZoom: 13, duration: 900 });
   }, [map, frame]);
+
+  // « Autour de moi » : position et cercle du rayon, tenus en entier à l'écran.
+  useEffect(() => {
+    if (!map) return;
+    const ring = around ? circle(around.center, around.km) : [];
+    void map.getSource<GeoJSONSource>(AROUND_SOURCE)?.setData({
+      type: 'FeatureCollection',
+      features: around ? [{ type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] }, properties: {} }] : [],
+    });
+    for (const layer of [AROUND_SOURCE, 'around-edge']) map.setLayoutProperty(layer, 'visibility', around ? 'visible' : 'none');
+    if (!around) return;
+    const bounds = ring.reduce((box, point) => box.extend(point), new LngLatBounds(around.center, around.center));
+    map.fitBounds(bounds, { padding: { top: 24, right: 24, bottom: 190, left: 24 }, duration: 900 });
+    const element = document.createElement('div');
+    element.className = 'atlas-me';
+    const marker = new Marker({ element }).setLngLat(around.center).addTo(map);
+    return () => void marker.remove();
+  }, [map, around]);
 
   // Itinéraire ouvert : tracé et étapes numérotées.
   useEffect(() => {

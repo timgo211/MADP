@@ -8,17 +8,20 @@ import { packPlace, type PlaceDetails, type PlaceSummary } from '@atlas/shared';
 import { loadCommunes, withCommunes } from './lib/communes.ts';
 import { corrector, loadCorrections } from './lib/corrections.ts';
 import { detailLines } from './lib/details.ts';
+import { DepartmentResolver } from './lib/geo.ts';
 import { lines } from './lib/lines.ts';
 import { readNormalized, sitelinks } from './lib/normalized.ts';
 import { withNotoriety } from './lib/notoriety.ts';
 import { ATLAS_DIR } from './lib/paths.ts';
 import { illustrator, loadPhotos } from './lib/photos.ts';
+import { loadPositions, recount, relocator } from './lib/positions.ts';
 import { thumbLines, thumbsOf } from './lib/thumbs.ts';
 
 const db = openDb();
 const correct = corrector(await loadCorrections());
 const illustrate = illustrator(await loadPhotos());
-const places = listPlaces(db, {}).map((place) => ({ ...place, name: correct(place.id, 'name', place.name) }));
+const relocate = relocator(await loadPositions(), await DepartmentResolver.load());
+const places = listPlaces(db, {}).map((place) => ({ ...relocate(place), name: correct(place.id, 'name', place.name) }));
 if (places.length === 0) throw new Error('Base vide : lancer d’abord npm run merge');
 
 const detailsOf = (summary: PlaceSummary): PlaceDetails => {
@@ -35,12 +38,13 @@ const details = [...Map.groupBy(places, (place) => place.dept)].map(([dept, memb
   `details/${dept}.json`,
   detailLines(members.flatMap(({ id }) => (cards.has(id) ? [[id, cards.get(id) as PlaceDetails] as const] : []))),
 ]);
+const { departments, regions } = recount(places, listDepartments(db), listRegions(db));
 const files: Record<string, string> = {
   'places.json': lines(withNotoriety(withCommunes(places, await loadCommunes()), items, await readNormalized('sitelinks', sitelinks)).map(packPlace)),
   'thumbs.json': thumbLines(thumbsOf(cards)),
   ...Object.fromEntries(details),
-  'regions.json': lines(listRegions(db)),
-  'departments.json': lines(listDepartments(db)),
+  'regions.json': lines(regions),
+  'departments.json': lines(departments),
 };
 db.close();
 

@@ -9,6 +9,11 @@ export interface Release {
 export const RELEASES: readonly Release[] = [
   {
     date: '2026-12-26',
+    title: 'Des lieux au bon endroit',
+    changes: ['31 lieux mal placés sur la carte ont retrouvé leur vraie position, parfois à plus de 100 km.'],
+  },
+  {
+    date: '2026-12-26',
     title: 'Plus de 300 photos en plus',
     changes: ['318 lieux sans image ont maintenant une photo de Wikimedia Commons, avec son auteur et sa licence.'],
   },

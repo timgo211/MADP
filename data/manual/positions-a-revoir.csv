@@ -1,0 +1,38 @@
+avis;id;lieu;commune attendue;departement;km du centroide;km hors de la commune;lat actuelle;lng actuelle;raison
+garder;Q2126506;Cimetière britannique d'Acheux;Acheux-en-Vimeu;80;61,0;58,9;50.07126;2.52443;Le cimetière est à Acheux-en-Amiénois : Wikidata cite la mauvaise commune.
+garder;Q1368807;Parc national des Cévennes;Florac Trois Rivières;48;20,9;16,6;44.2;3.4;Parc national : un point au centre du parc suffit.
+garder;Q1000397;Tunnel de la Traversette;Abriès;05;15,1;10,2;44.71212;7.06545;L'entrée française est à Ristolas : Mérimée écrit la commune voisine.
+garder;Q16303556;Cluse des Hôpitaux;Ambérieu-en-Bugey;01;12,8;9,3;45.9;5.5125;Vallée étendue sur plusieurs communes.
+garder;Q3286359;Manoir de la Touche-Moreau;Châteauneuf-sur-Sarthe;49;9,3;7,2;47.75229;-0.56789;Commune fusionnée dans Les Hauts-d’Anjou.
+garder;Q21027215;Château de la Pihoraye;Pontmain;53;5,8;4,1;48.3939;-1.01566;Wikidata et le point disent Saint-Ellier-du-Maine.
+garder;Q3110978;Gorges de Colombières;Vieussan;34;5,8;3,8;43.59149;3.00824;Gorges étendues sur plusieurs communes.
+garder;Q3286324;Manoir de la Coutardière;Châteauneuf-sur-Sarthe;49;5,5;3,4;47.7268;-0.46061;Commune fusionnée dans Les Hauts-d’Anjou.
+garder;Q15055837;Pont à hauban dit pont Albert-Caquot;Donzère;26;5,7;3,2;44.38234;4.72835;Le pont relie Donzère et La Garde-Adhémar.
+garder;Q3562173;Voie d'aérotrain (vestiges), Artenay;Artenay;45;5,1;2,4;48.02988;1.88431;Vestiges étendus sur plusieurs communes, dont Chevilly.
+garder;Q22985267;Château de Dampierre;Neuilly-l'Évêque;52;5,2;1,9;47.95416;5.39246;Le château est à Dampierre, comme son nom.
+garder;Q1163298;Roc de Saint-Cirq;Eyzies-de-Tayac-Sireuil;24;5,9;1,4;44.92564;0.96694;À Saint-Cirq, comme le dit le nom : Wikidata est d’accord.
+garder;Q51076105;Allée couverte de Run-Aour;Plomeur;29;5,3;1,1;47.82617;-4.36353;À la limite de Plomeur et Penmarch.
+garder;Q98968267;Roche Susky;Maripasoula;973;67,9;0,0;2.57614;-54.22807;Wikipédia donne le même point.
+sans solution;Q109038282;Gouffre des Corbeaux;Eycheil;09;65,7;64,0;42.8806;1.9562;Le point est à Bélesta (09), sans autre position sûre.
+sans solution;Q1235965;Dolmens de la Ronc-Traoucat;Grand-Combe;30;52,3;50,5;44.11833;3.39167;Le point est à Lanuéjols (30), sans autre position sûre.
+sans solution;Q3034125;Dolmen des Grèves de Fraicul;Barbuise;10;47,3;44,1;48.3008;4.08015;Le point est à Troyes (10), sans autre position sûre.
+sans solution;Q21541637;Musée béarnais;Pau;64;25,3;21,1;43.18818;-0.60475;Le point est à Oloron-Sainte-Marie (64), sans autre position sûre.
+sans solution;Q58548976;Chillou du Feuillet;Châtellerault;86;24,4;20,4;47.01829;0.67443;Le point est à Descartes (37), sans autre position sûre.
+sans solution;Q18746221;Tumulus de Bussy-le-Château;Bussy-le-Château;51;15,4;13,2;49.03528;4.32444;Le point est à Veuve (51), sans autre position sûre.
+sans solution;Q23498357;Musée rural de la Sologne bourbonnaise;Beaulon;03;14,7;11,8;46.46687;3.74814;Le point est à Saligny-sur-Roudon (03), sans autre position sûre.
+sans solution;Q23596526;Maison du parc de la Montagne de Reims;Pourcy;51;9,8;8,4;49.11299;4.02941;Le point est à Germaine (51), sans autre position sûre.
+sans solution;architecture_contemporaine-ACR0001102;Réservoir d'eau de BRL, dit de l'Amarine;Bouillargues;30;6,7;4,7;43.81944;4.51419;Le point est à Redessan (30), sans autre position sûre.
+sans solution;Q141821769;Usine hydroélectrique, Kembs;Kembs;68;8,5;4,6;47.61922;7.57071;Le point est à Village-Neuf (68), sans autre position sûre.
+sans solution;Q141821250;Villa Arguia;Anglet;64;8,1;4,6;43.43805;-1.5833;Le point est à Bidart (64), sans autre position sûre.
+sans solution;Q21541621;Musée Jean Aicard-Paulin Bertrand;Garde;83;7,1;4,4;43.13124;5.93199;Le point est à Toulon (83), sans autre position sûre.
+sans solution;Q3034106;Dolmen de la Table;Noirmoutier-en-l'Île;85;7,5;4,0;46.9924;-2.16598;Le point est au large, sans autre position sûre.
+sans solution;Q16510513;Puits des Anglais;Saint-Philippe;974;7,4;0,0;-21.36927;55.73252;Deux sources à 2 km l'une de l'autre, sans preuve pour trancher.
+sans solution;Q22937257;Château de Savignac;Savignac-les-Ormeaux;09;6,1;0,0;42.7295;1.8166;Deux sources à 7 km l'une de l'autre, sans preuve pour trancher.
+sans solution;Q22980889;Six blocs de roches gravées dedans la Rivière de Bananier;Capesterre-Belle-Eau;971;5,5;0,0;16.00717;-61.59924;Deux sources à 5 km l'une de l'autre, sans preuve pour trancher.
+sans solution;Q22995384;Immeuble, 22 rue Javouhey;Mana;973;76,6;0,0;5.66785;-53.77792;Deux sources à 8 km l'une de l'autre, sans preuve pour trancher.
+sans solution;Q2821903;Abri de l'Inselberg Susky;Maripasoula;973;71,4;0,0;2.53312;-54.23135;Deux sources à 5 km l'une de l'autre, sans preuve pour trancher.
+sans solution;Q2883344;Château Saint-Bauzille;Béziers;34;7,5;0,0;43.3544;3.32256;Deux sources à 2 km l'une de l'autre, sans preuve pour trancher.
+sans solution;Q3437507;Roche Crabe;Camopi;973;33,5;0,0;3.13964;-52.79973;Deux sources à 46 km l'une de l'autre, sans preuve pour trancher.
+sans solution;Q3437657;Roches gravées de la crique du Marouini;Maripasoula;973;91,0;0,0;2.22733;-54.10839;Deux sources à 148 km l'une de l'autre, sans preuve pour trancher.
+sans solution;Q3437658;Roches gravées des Montagnes Anglaises;Roura;973;38,8;0,0;4.75254;-52.31511;Deux sources à 12 km l'une de l'autre, sans preuve pour trancher.
+sans solution;Q3485399;Site archéologique de la montagne de la Trinité;Mana;973;49,0;0,0;4.61893;-53.40922;Deux sources à 95 km l'une de l'autre, sans preuve pour trancher.

@@ -36,6 +36,7 @@
     "export": "npm run export -w scripts",
     "communes": "npm run communes -w scripts",
     "corrections": "npm run corrections -w scripts",
+    "photos": "npm run photos -w scripts",
     "thumbs": "npm run thumbs -w scripts",
     "ingest:notoriety": "npm run notoriety -w scripts",
     "test": "vitest run",

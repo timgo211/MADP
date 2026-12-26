@@ -54,3 +54,9 @@ export function parseNumber(value: string | undefined): number | null {
   const number = Number.parseFloat(value ?? '');
   return Number.isFinite(number) ? number : null;
 }
+
+/** « commune du Mans », « commune d'Albi ». */
+export function inCommune(commune: string): string {
+  if (/^Les? /.test(commune)) return `commune ${commune.startsWith('Les') ? 'des' : 'du'} ${commune.replace(/^Les? /, '')}`;
+  return `commune ${/^[AEIOUÉÈÊÎÔ]/i.test(commune) ? "d'" : 'de '}${commune}`;
+}

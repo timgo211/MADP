@@ -26,8 +26,8 @@ export const normalizedPlace = z.object({
   url_official: z.url().nullable(),
   /** Châteaux de Mérimée : « inscrit MH en 1978 ». */
   protection: text.optional(),
-  /** Pourquoi un château de Mérimée ne donne pas de lieu. */
-  excluded: z.enum(['notice_de_renvoi', 'detruit', 'non_protege']).optional(),
+  /** Pourquoi une notice de Mérimée ne donne pas de lieu. */
+  excluded: z.enum(['notice_de_renvoi', 'detruit', 'non_protege', 'label_perdu']).optional(),
   unesco_year: z.number().int().min(1978).nullable(),
 });
 export type NormalizedPlace = z.infer<typeof normalizedPlace>;

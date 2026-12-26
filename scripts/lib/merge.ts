@@ -1,5 +1,5 @@
 import { mainCategory, regionsOf, type CategoryCode, type Place } from '@atlas/shared';
-import { kilometers, LABEL_SOURCES, siteMatch } from './labels.ts';
+import { isAnonymous, kilometers, LABEL_SOURCES, siteMatch } from './labels.ts';
 import { pickLocalName } from './languages.ts';
 import type { MerimeeSelection, NormalizedPlace, WikidataDetails } from './normalized.ts';
 import { normalizeName } from './text.ts';
@@ -18,6 +18,7 @@ const SOURCE_PRIORITY = [
   'sites_classes',
   'jardins_remarquables',
   'maisons_des_illustres',
+  'architecture_contemporaine',
 ];
 
 export interface Reject {
@@ -133,10 +134,11 @@ function attachLabels(groups: LocatedPlace[][], labels: readonly LocatedPlace[],
     [place.name, details.get(place.wikidata_id ?? '')?.name, place.commune && `${place.name} ${place.commune}`].filter((name) => name != null && name !== '') as string[];
   const rank = (label: LocatedPlace, place: LocatedPlace): number => {
     if (label.wikidata_id && place.wikidata_id === label.wikidata_id) return -1;
-    if (Math.abs(place.lat - label.lat) > 0.02) return Infinity;
+    // Deux fiches d'une même liste sont deux lieux, même voisins et de même nom.
+    if (place.source === label.source || Math.abs(place.lat - label.lat) > 0.02) return Infinity;
     const km = kilometers(place, label);
     const names = namesOf(place);
-    if (km <= SAME_PLACE_KM && names.some((name) => normalizeName(name) === normalizeName(label.name))) return km;
+    if (km <= SAME_PLACE_KM && !isAnonymous(label) && names.some((name) => normalizeName(name) === normalizeName(label.name))) return km;
     const sites = names.map((name) => siteMatch(label, { ...place, name }, km));
     return sites.includes('same') ? 1 + km : sites.includes('partial') ? 2 + km : Infinity;
   };

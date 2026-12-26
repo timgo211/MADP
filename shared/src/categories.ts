@@ -11,6 +11,7 @@ export const CATEGORY_CODES = [
   'art_et_histoire',
   'site_classe',
   'monument_historique',
+  'architecture_contemporaine',
   // Après les monuments : une abbaye dont le jardin est labellisé reste une abbaye.
   'maison_illustre',
   'jardin_remarquable',
@@ -29,6 +30,7 @@ export const CATEGORIES: Readonly<Record<CategoryCode, { label: string; singular
   gastronomie: { label: 'Gastronomie', singular: 'Gastronomie', color: '#8A8738' },
   musee: { label: 'Musées', singular: 'Musée', color: '#2F4E73' },
   chateau: { label: 'Châteaux', singular: 'Château', color: '#9A6BB0' },
+  architecture_contemporaine: { label: 'Architecture contemporaine', singular: 'Architecture contemporaine', color: '#5B8FBF' },
   maison_illustre: { label: 'Maisons des Illustres', singular: 'Maison des Illustres', color: '#D4A72C' },
   jardin_remarquable: { label: 'Jardins remarquables', singular: 'Jardin remarquable', color: '#7DAA5A' },
   art_et_histoire: { label: "Villes d'art et d'histoire", singular: "Ville d'art et d'histoire", color: '#C4785F' },

@@ -13,7 +13,7 @@ const readAreas = async (file: string): Promise<Areas> => JSON.parse(await readF
 
 const read = (source: string) => readNormalized(source, normalizedPlace);
 
-const [unesco, merimee, wikidata, plus_beaux_villages, petites_cites, art_et_histoire, sites_classes, museofile, jardins_remarquables, maisons_des_illustres, selection, detailList, extractList, resolver] = await Promise.all([
+const [unesco, merimee, wikidata, plus_beaux_villages, petites_cites, art_et_histoire, sites_classes, museofile, jardins_remarquables, maisons_des_illustres, architecture_contemporaine, selection, detailList, extractList, resolver] = await Promise.all([
   read('unesco'),
   read('merimee'),
   read('wikidata'),
@@ -24,6 +24,7 @@ const [unesco, merimee, wikidata, plus_beaux_villages, petites_cites, art_et_his
   read('museofile'),
   read('jardins_remarquables'),
   read('maisons_des_illustres'),
+  read('architecture_contemporaine'),
   readNormalized('merimee-selection', merimeeSelection),
   readNormalized('wikidata-details', wikidataDetails),
   readNormalized('wikipedia', wikipediaExtract),
@@ -32,7 +33,7 @@ const [unesco, merimee, wikidata, plus_beaux_villages, petites_cites, art_et_his
 const details = new Map(detailList.map((detail) => [detail.wikidata_id, detail]));
 const extracts = new Map(extractList.map(({ wikidata_id, text }) => [wikidata_id, text]));
 
-const sources = { unesco, merimee: joinSelection(merimee, selection), wikidata, plus_beaux_villages, petites_cites, art_et_histoire, sites_classes, museofile, jardins_remarquables, maisons_des_illustres };
+const sources = { unesco, merimee: joinSelection(merimee, selection), wikidata, plus_beaux_villages, petites_cites, art_et_histoire, sites_classes, museofile, jardins_remarquables, maisons_des_illustres, architecture_contemporaine };
 const { located, rejects } = locate(Object.values(sources).flat(), details, (lat, lng) => resolver.resolve(lat, lng));
 const places = groupDuplicates(located, details).map((members) => combine(members, details, extracts));
 

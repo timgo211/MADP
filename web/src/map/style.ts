@@ -73,8 +73,8 @@ export function mapStyle(isDark: boolean): StyleSpecification {
       outline(INK, 'regions-current', 0, 24, 1.4),
       outline(INK, 'regions-legacy', 0, 24, 1.4),
       outline(INK, 'departments', REGION_MAX_ZOOM, 24, 0.6),
-      { id: AROUND_SOURCE, type: 'fill', source: AROUND_SOURCE, paint: { 'fill-color': OCHRE, 'fill-opacity': 0.12 } },
-      { id: 'around-edge', type: 'line', source: AROUND_SOURCE, paint: { 'line-color': OCHRE, 'line-width': 2, 'line-dasharray': [3, 2] } },
+      { id: AROUND_SOURCE, type: 'fill', source: AROUND_SOURCE, layout: { visibility: 'none' }, paint: { 'fill-color': OCHRE, 'fill-opacity': 0.12 } },
+      { id: 'around-edge', type: 'line', source: AROUND_SOURCE, layout: { visibility: 'none' }, paint: { 'line-color': OCHRE, 'line-width': 2, 'line-dasharray': [3, 2] } },
       {
         id: ROUTE_SOURCE,
         type: 'line',

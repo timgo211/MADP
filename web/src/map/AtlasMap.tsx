@@ -163,6 +163,7 @@ export function AtlasMap() {
       type: 'FeatureCollection',
       features: around ? [{ type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] }, properties: {} }] : [],
     });
+    for (const layer of [AROUND_SOURCE, 'around-edge']) map.setLayoutProperty(layer, 'visibility', around ? 'visible' : 'none');
     if (!around) return;
     const bounds = ring.reduce((box, point) => box.extend(point), new LngLatBounds(around.center, around.center));
     map.fitBounds(bounds, { padding: { top: 24, right: 24, bottom: 190, left: 24 }, duration: 900 });

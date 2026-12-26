@@ -2,6 +2,8 @@
 
 Atlas personnel des lieux patrimoniaux de France, métropole et outre-mer. Aucun lieu n'est saisi à la main : tout vient de sources ouvertes, par des scripts relançables.
 
+État de l'atlas, pièges connus et suites possibles : [NOTES.md](NOTES.md).
+
 ## Installer
 
 Il faut Node 22 ou plus récent.
@@ -112,6 +114,7 @@ La même liste s'affiche dans l'application, au bas de « Mes Pépites » (`web/
 - Patrimoine mondial : descriptions de l'UNESCO sous CC BY-SA 3.0 IGO, créditées dans chaque fiche. Noms et coordonnées pris dans Wikidata, car le site de l'UNESCO demande une [autorisation écrite](https://whc.unesco.org/en/faq/126) pour republier ses données. Son logo n'est pas utilisé.
 - Base Mérimée : ministère de la Culture, Licence Ouverte. L'atlas garde les 3 000 monuments les plus traduits, toutes les notices d'outre-mer, et tous les châteaux et manoirs protégés, avec ou sans article Wikipédia.
 - Musées de France (Muséofile) et Petites Cités de Caractère (liste d'août 2023) : Licence Ouverte.
+- Jardins remarquables, Maisons des Illustres, Architecture contemporaine remarquable et Base adresse nationale : Licence Ouverte. Plus Beaux Détours : membres d'après Wikidata, CC0.
 - Plus Beaux Villages : ODbL. Une base publiée qui les contient doit rester sous ODbL.
 - Relief : Terrain Tiles (AWS, projet Tilezen Joerd), chargées en direct seulement si le réglage est allumé. Altitudes de Copernicus EU-DEM, USGS et NOAA.
 - Villes d'art et d'histoire, sites classés ou inscrits : catégories de Wikipédia, faute de liste nationale ouverte. Ces deux sources sont incomplètes.

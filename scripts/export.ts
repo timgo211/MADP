@@ -6,6 +6,7 @@ import { openDb } from '@atlas/server/db';
 import { getPlace, listDepartments, listPlaces, listRegions } from '@atlas/server/places';
 import { packPlace, type PlaceDetails, type PlaceSummary } from '@atlas/shared';
 import { loadCommunes, withCommunes } from './lib/communes.ts';
+import { detailLines } from './lib/details.ts';
 import { lines } from './lib/lines.ts';
 import { readNormalized, sitelinks } from './lib/normalized.ts';
 import { withNotoriety } from './lib/notoriety.ts';
@@ -27,7 +28,7 @@ const items = new Map([...cards].flatMap(([id, { wikidata_id }]) => (wikidata_id
 // Un fichier de fiches par département : ouvrir un lieu ne fait lire que son département.
 const details = [...Map.groupBy(places, (place) => place.dept)].map(([dept, members]) => [
   `details/${dept}.json`,
-  `{\n${members.map((place) => `${JSON.stringify(place.id)}:${JSON.stringify(cards.get(place.id))}`).join(',\n')}\n}\n`,
+  detailLines(members.flatMap(({ id }) => (cards.has(id) ? [[id, cards.get(id) as PlaceDetails] as const] : []))),
 ]);
 const files: Record<string, string> = {
   'places.json': lines(withNotoriety(withCommunes(places, await loadCommunes()), items, await readNormalized('sitelinks', sitelinks)).map(packPlace)),

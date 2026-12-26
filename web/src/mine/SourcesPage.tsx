@@ -112,7 +112,7 @@ const SECTIONS: readonly { title: string; sources: readonly Source[] }[] = [
       {
         name: 'Wikipédia en français',
         url: 'https://fr.wikipedia.org',
-        use: "Introduction de l'article, parfois raccourcie, quand la description d'origine est trop courte. Les auteurs sont dans l'historique de l'article, dont le lien figure au bas de la fiche.",
+        use: "Introduction de l'article, parfois raccourcie, et paragraphe suivant si elle est courte, quand la description d'origine est trop courte. Les auteurs sont dans l'historique de l'article, dont le lien figure au bas de la fiche.",
         licenses: [LICENSES.wikipedia],
       },
       {

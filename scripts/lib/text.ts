@@ -60,3 +60,6 @@ export function inCommune(commune: string): string {
   if (/^Les? /.test(commune)) return `commune ${commune.startsWith('Les') ? 'des' : 'du'} ${commune.replace(/^Les? /, '')}`;
   return `commune ${/^[AEIOUÉÈÊÎÔ]/i.test(commune) ? "d'" : 'de '}${commune}`;
 }
+
+/** Titre d'un article d'après son adresse : « …/wiki/Pointe_du_Raz » → « Pointe du Raz ». */
+export const articleTitle = (url: string): string => decodeURIComponent(url.replace(/^.*\/wiki\//, '')).replace(/_/g, ' ');

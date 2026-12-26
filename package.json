@@ -31,6 +31,7 @@
     "ingest:architecture": "npm run architecture -w scripts",
     "ingest:wikidata": "npm run wikidata -w scripts",
     "ingest:wikipedia": "npm run wikipedia -w scripts",
+    "ingest:articles": "npm run articles -w scripts",
     "merge": "npm run merge -w scripts",
     "export": "npm run export -w scripts",
     "communes": "npm run communes -w scripts",

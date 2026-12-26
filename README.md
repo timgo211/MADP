@@ -34,6 +34,8 @@ Ou étape par étape :
 | `npm run ingest:wikidata` | Légendes, mégalithes, mémoire, gastronomie, nature, sélection Mérimée, noms régionaux, photos créditées | `data/normalized/wikidata.json`, `merimee-selection.json`, `wikidata-details.json` |
 | `npm run ingest:wikipedia` | Introduction des articles, pour les fiches sans vraie description. Long : Wikipédia limite le débit | `data/normalized/wikipedia.json` |
 | `npm run communes` | Commune de chaque lieu, d'après ses coordonnées. Compris dans `merge` ; seul, il ne demande ni base ni nouvel import | `data/atlas/places.json` |
+| `npm run ingest:notoriety` | Nombre de pages Wikimedia de chaque lieu, pour trier par notoriété. À lancer après `merge` | `sitelinks.json`, `data/atlas/places.json` |
+| `npm run thumbs` | Photos des miniatures de la liste. Compris dans `merge` | `data/atlas/thumbs.json` |
 | `npm run merge` | Dédoublonnage, départements, régions, base SQLite, puis export du catalogue | `data/atlas.sqlite`, `data/rejects.json`, `data/atlas/` |
 
 - Les téléchargements restent dans `data/raw/`. Pour les refaire : `npm run ingest:unesco -- --refresh`.

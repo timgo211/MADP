@@ -21,7 +21,9 @@
     "merge": "tsx merge.ts && npm run export",
     "export": "tsx export.ts",
     "communes": "tsx communes.ts",
-    "ingest": "npm run geo && npm run unesco && npm run merimee && npm run villages && npm run cites && npm run detours && npm run art-et-histoire && npm run sites-classes && npm run museofile && npm run jardins && npm run illustres && npm run architecture && npm run wikidata && npm run wikipedia && npm run merge"
+    "thumbs": "tsx thumbs.ts",
+    "notoriety": "tsx ingest/notoriety.ts",
+    "ingest": "npm run geo && npm run unesco && npm run merimee && npm run villages && npm run cites && npm run detours && npm run art-et-histoire && npm run sites-classes && npm run museofile && npm run jardins && npm run illustres && npm run architecture && npm run wikidata && npm run wikipedia && npm run merge && npm run notoriety"
   },
   "dependencies": {
     "@atlas/server": "^0.1.0",

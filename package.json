@@ -34,6 +34,8 @@
     "merge": "npm run merge -w scripts",
     "export": "npm run export -w scripts",
     "communes": "npm run communes -w scripts",
+    "thumbs": "npm run thumbs -w scripts",
+    "ingest:notoriety": "npm run notoriety -w scripts",
     "test": "vitest run",
     "typecheck": "tsc -p shared && tsc -p scripts && tsc -p server && tsc -p web"
   },

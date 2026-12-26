@@ -75,6 +75,7 @@ CREATE TABLE IF NOT EXISTS user_flags (
   rating      INTEGER CHECK (rating BETWEEN 1 AND 5),
   note        TEXT,
   updated_at  TEXT NOT NULL,
+  added_at    TEXT,                     -- première annotation, inconnue pour les plus anciennes
   PRIMARY KEY (user_id, place_id)
 );
 

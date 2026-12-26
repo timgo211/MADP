@@ -36,7 +36,8 @@ const isFlag = (value: unknown): value is Flag =>
   typeof value.is_favorite === 'boolean' &&
   (value.rating === null || [1, 2, 3, 4, 5].includes(value.rating as number)) &&
   isText(value.note) &&
-  isDate(value.updated_at);
+  isDate(value.updated_at) &&
+  (value.added_at === undefined || isDate(value.added_at));
 
 const isItinerary = (value: unknown): value is Itinerary =>
   isObject(value) &&

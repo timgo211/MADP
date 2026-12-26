@@ -7,7 +7,10 @@ import { getPlace, listDepartments, listPlaces, listRegions } from '@atlas/serve
 import { packPlace, type PlaceDetails, type PlaceSummary } from '@atlas/shared';
 import { loadCommunes, withCommunes } from './lib/communes.ts';
 import { lines } from './lib/lines.ts';
+import { readNormalized, sitelinks } from './lib/normalized.ts';
+import { withNotoriety } from './lib/notoriety.ts';
 import { ATLAS_DIR } from './lib/paths.ts';
+import { thumbLines, thumbsOf } from './lib/thumbs.ts';
 
 const db = openDb();
 const places = listPlaces(db, {});
@@ -19,13 +22,16 @@ const detailsOf = (summary: PlaceSummary): PlaceDetails => {
   return Object.fromEntries(Object.entries(place).filter(([key]) => !(key in summary))) as unknown as PlaceDetails;
 };
 
+const cards = new Map(places.map((place) => [place.id, detailsOf(place)]));
+const items = new Map([...cards].flatMap(([id, { wikidata_id }]) => (wikidata_id ? [[id, wikidata_id] as const] : [])));
 // Un fichier de fiches par département : ouvrir un lieu ne fait lire que son département.
 const details = [...Map.groupBy(places, (place) => place.dept)].map(([dept, members]) => [
   `details/${dept}.json`,
-  `{\n${members.map((place) => `${JSON.stringify(place.id)}:${JSON.stringify(detailsOf(place))}`).join(',\n')}\n}\n`,
+  `{\n${members.map((place) => `${JSON.stringify(place.id)}:${JSON.stringify(cards.get(place.id))}`).join(',\n')}\n}\n`,
 ]);
 const files: Record<string, string> = {
-  'places.json': lines(withCommunes(places, await loadCommunes()).map(packPlace)),
+  'places.json': lines(withNotoriety(withCommunes(places, await loadCommunes()), items, await readNormalized('sitelinks', sitelinks)).map(packPlace)),
+  'thumbs.json': thumbLines(thumbsOf(cards)),
   ...Object.fromEntries(details),
   'regions.json': lines(listRegions(db)),
   'departments.json': lines(listDepartments(db)),

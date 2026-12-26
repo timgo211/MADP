@@ -1,7 +1,7 @@
 import type { Place, PlaceImage } from '@atlas/shared';
 
 /** Vignette Wikimedia. 250, 500 et 960 font partie des largeurs que Wikimedia garde en cache. */
-export const thumbnail = ({ url }: PlaceImage, width: 250 | 500 | 960): string =>
+export const thumbnail = ({ url }: Pick<PlaceImage, 'url'>, width: 250 | 500 | 960): string =>
   url.replace(/^(https:\/\/upload\.wikimedia\.org\/wikipedia\/[^/]+)\/(.*\/)([^/]+)$/, (_match, base: string, folder: string, file: string) => {
     const suffix = /\.svg$/i.test(file) ? '.png' : /\.(tiff?|pdf)$/i.test(file) ? '.jpg' : '';
     const page = /\.pdf$/i.test(file) ? 'page1-' : '';

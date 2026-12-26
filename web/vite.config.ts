@@ -43,6 +43,12 @@ export default defineConfig({
             options: { cacheName: 'fond-de-carte', cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 3000, maxAgeSeconds: 30 * DAY, purgeOnQuotaError: true } },
           },
           {
+            // À part : parcourir la liste ne doit pas chasser les grandes photos des fiches.
+            urlPattern: ({ url }) => url.hostname === 'upload.wikimedia.org' && url.pathname.includes('/250px-'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'miniatures', cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 1500, maxAgeSeconds: 90 * DAY, purgeOnQuotaError: true } },
+          },
+          {
             urlPattern: ({ url }) => url.hostname === 'upload.wikimedia.org',
             handler: 'CacheFirst',
             options: { cacheName: 'photos', cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 400, maxAgeSeconds: 90 * DAY, purgeOnQuotaError: true } },

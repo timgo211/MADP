@@ -1,6 +1,6 @@
 import { categoryColor, CATEGORY_CODES } from '@atlas/shared';
 import type { ExpressionSpecification, Map as MapLibreMap, StyleSpecification } from 'maplibre-gl';
-import { geoUrl } from '../lib/catalogue.ts';
+import { geoUrl } from './geo.ts';
 
 const LIGHT = { INK: '#1F1B16', PAPER: '#F5EFE6', OUTSIDE: '#E8E0D1', ROUTE: '#9C3F2E' };
 const DARK = { INK: '#EDE4D6', PAPER: '#1B1815', OUTSIDE: '#12100E', ROUTE: '#E58A76' };

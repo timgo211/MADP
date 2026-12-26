@@ -2,10 +2,6 @@ import { unpackPlace, type Department, type PackedPlace, type Place, type PlaceD
 import departmentsUrl from '../../../data/atlas/departments.json?url';
 import placesUrl from '../../../data/atlas/places.json?url';
 import regionsUrl from '../../../data/atlas/regions.json?url';
-import departmentsGeo from '../../../data/geo/departments.geojson?url';
-import outsideGeo from '../../../data/geo/outside.geojson?url';
-import currentGeo from '../../../data/geo/regions-current.geojson?url';
-import legacyGeo from '../../../data/geo/regions-legacy.geojson?url';
 
 async function get<T>(url: string, priority: RequestPriority = 'auto'): Promise<T> {
   const response = await fetch(url, { priority });
@@ -47,6 +43,3 @@ export async function readDescriptions(): Promise<Map<string, string>> {
 }
 
 export const completePlace = (summary: PlaceSummary, extra: PlaceDetails): Place => ({ ...summary, ...extra });
-
-const GEO = { departments: departmentsGeo, 'regions-current': currentGeo, 'regions-legacy': legacyGeo, outside: outsideGeo };
-export const geoUrl = (layer: keyof typeof GEO): string => new URL(GEO[layer], window.location.href).href;

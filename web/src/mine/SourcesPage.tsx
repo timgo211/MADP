@@ -118,7 +118,7 @@ const SECTIONS: readonly { title: string; sources: readonly Source[] }[] = [
       {
         name: 'Wikimedia Commons',
         url: 'https://commons.wikimedia.org',
-        use: "Chaque photo a sa propre licence. Elle est indiquée sous la photo, avec le nom de l'auteur.",
+        use: "Chaque photo a sa propre licence. Elle est indiquée sous la photo, avec le nom de l'auteur. 318 photos ont été cherchées et vérifiées à la main pour des lieux qui n'en avaient pas.",
         licenses: [],
       },
     ],

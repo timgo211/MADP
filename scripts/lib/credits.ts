@@ -18,6 +18,10 @@ export function creditOf(raw: string): string {
   const assumed = /^No machine-readable author provided\.\s*(.+?) assumed/i.exec(text)?.[1];
   if (assumed) return creditedTo(tidy(assumed));
 
+  // La même phrase, quand Commons répond en français.
+  const supposed = /^L[’']auteur n[’']a pas pu être identifié automatiquement\. Il est supposé qu[’']il s[’']agit de : (.+?) \(étant donné/i.exec(text)?.[1];
+  if (supposed) return creditedTo(tidy(supposed));
+
   const uploader = UPLOADER.exec(text);
   if (uploader?.[1]) {
     // Le nom écrit avant la phrase est celui du photographe.

@@ -8,3 +8,4 @@ export const ATLAS_DIR = fileURLToPath(new URL('data/atlas/', root));
 export const ENV_FILE = fileURLToPath(new URL('.env', root));
 export const REJECTS_FILE = fileURLToPath(new URL('data/rejects.json', root));
 export const CORRECTIONS_FILE = fileURLToPath(new URL('data/manual/corrections.json', root));
+export const PHOTOS_FILE = fileURLToPath(new URL('data/manual/photos.json', root));

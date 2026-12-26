@@ -9,6 +9,11 @@ export interface Release {
 export const RELEASES: readonly Release[] = [
   {
     date: '2026-12-26',
+    title: 'Plus de 300 photos en plus',
+    changes: ['318 lieux sans image ont maintenant une photo de Wikimedia Commons, avec son auteur et sa licence.'],
+  },
+  {
+    date: '2026-12-26',
     title: 'Des fiches moins courtes',
     changes: [
       'Plus de 2 300 fiches qui tenaient en une phrase ont maintenant un vrai paragraphe, tiré de Wikipédia.',

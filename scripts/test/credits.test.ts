@@ -3,6 +3,7 @@ import { creditOf } from '../lib/credits.ts';
 
 it.each([
   ['No machine-readable author provided. Calips assumed (based on copyright claims).', 'Auteur non renseigné · crédit : Calips'],
+  ["L’auteur n’a pas pu être identifié automatiquement. Il est supposé qu'il s'agit de : Djiboun fr (étant donné la revendication de droit d’auteur).", 'Auteur non renseigné · crédit : Djiboun fr'],
   ['The original uploader was FRED at French Wikipedia.', 'Auteur non renseigné · crédit : FRED'],
   ['Original uploader was Bruno MARC at fr.wikipedia', 'Auteur non renseigné · crédit : Bruno MARC'],
   ['Photographer and original uploader was Koakoo at fr.wikipedia', 'Koakoo'],

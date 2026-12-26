@@ -93,11 +93,11 @@ shared/     types, catégories et codes géographiques communs
 
 ## Hors ligne
 
-Après une première visite, l'application s'ouvre sans réseau, avec tous les lieux et toutes leurs fiches. Seuls les fonds de carte et les photos se limitent à ceux déjà vus. Statuts, avis, notes et itinéraires sont dans IndexedDB, les réglages dans localStorage, sur l'appareil seulement.
+Après une première visite, l'application s'ouvre sans réseau, avec tous les lieux et toutes leurs fiches. Seuls les fonds de carte et les photos se limitent à ceux déjà vus. Statuts, avis, notes, visites, photos (JPEG de 1280 px au plus) et itinéraires sont dans IndexedDB, les réglages dans localStorage, sur l'appareil seulement.
 
 Une nouvelle version se télécharge en arrière-plan, puis une bannière propose de recharger. À chaque version, compléter « Quoi de neuf » dans `web/src/mine/changelog.ts`.
 
-Dans « Mes Pépites », « Exporter » crée un fichier JSON (`user_flags`, `itineraries` et `settings`) et « Importer » le relit, sans écraser ce qui est plus récent sur l'appareil.
+Dans « Mes Pépites », « Exporter » crée un fichier JSON (`user_flags`, `itineraries`, `settings` et `photos` en base64) et « Importer » le relit, sans écraser ce qui est plus récent sur l'appareil ni enlever de photo. Au-delà de 50 Mo, un ZIP est proposé, avec les photos en fichiers. Les sauvegardes des versions 1 et 2 s'importent toujours.
 
 Le mode hors-ligne demande la version finale (`npm run build && npm run preview`) et une adresse en HTTPS, ou `localhost`.
 

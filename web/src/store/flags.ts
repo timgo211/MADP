@@ -13,6 +13,11 @@ export interface Flag {
   updated_at: string;
   /** Première annotation du lieu. Absente des notes prises avant la vue liste. */
   added_at?: string;
+  /** Jour de la visite, AAAA-MM-JJ. Comme les deux champs suivants, absent des notes plus anciennes. */
+  visited_on?: string | null;
+  companions?: string[];
+  /** Identifiants des photos, rangées à part. */
+  photos?: string[];
 }
 
 type FlagPatch = Partial<Omit<Flag, 'place_id' | 'updated_at' | 'added_at'>>;
@@ -29,7 +34,7 @@ interface FlagsState {
 
 export const emptyFlag = (place_id: string): Flag => ({ place_id, status: null, is_favorite: false, rating: null, note: '', updated_at: '' });
 
-export const isEmpty = (flag: Flag): boolean => !flag.status && !flag.is_favorite && !flag.rating && flag.note.trim() === '';
+export const isEmpty = (flag: Flag): boolean => !flag.status && !flag.is_favorite && !flag.rating && flag.note.trim() === '' && !flag.visited_on && !flag.companions?.length && !flag.photos?.length;
 
 export const useFlags = create<FlagsState>((set, get) => ({
   flags: {},

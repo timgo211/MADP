@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { cn } from '../lib/cn.ts';
 import { emptyFlag, useFlags, type VisitStatus } from '../store/flags.ts';
 import { Button } from '../ui/button.tsx';
+import { VisitDetails } from './VisitDetails.tsx';
 
 const STATUSES: { value: VisitStatus; label: string; Icon: typeof Check }[] = [
   { value: 'to_visit', label: 'À visiter', Icon: Bookmark },
@@ -12,6 +13,8 @@ const STATUSES: { value: VisitStatus; label: string; Icon: typeof Check }[] = [
 export function PersonalNotes({ placeId }: { placeId: string }) {
   const flag = useFlags((state) => state.flags[placeId]) ?? emptyFlag(placeId);
   const { update, failed } = useFlags();
+  // Repasser à « À visiter » ne cache pas ce qui a été noté.
+  const hasVisit = flag.status === 'visited' || Boolean(flag.visited_on || flag.companions?.length || flag.photos?.length);
 
   return (
     <section aria-label="Mon suivi" className="space-y-4">
@@ -43,6 +46,7 @@ export function PersonalNotes({ placeId }: { placeId: string }) {
           ))}
         </div>
       </div>
+      {hasVisit && <VisitDetails key={`visite-${placeId}`} flag={flag} />}
       <ReviewField key={placeId} placeId={placeId} saved={flag.note} />
       {failed && <p role="alert" className="text-sm text-alert">Ce navigateur refuse d'enregistrer tes notes. Elles seront perdues à la fermeture.</p>}
     </section>
@@ -81,7 +85,7 @@ function ReviewField({ placeId, saved }: { placeId: string; saved: string }) {
         rows={3}
         value={draft ?? saved}
         onChange={(event) => setDraft(event.target.value)}
-        placeholder="Un souvenir, un conseil, une date"
+        placeholder="Un souvenir, un conseil"
         className="w-full resize-y rounded-lg border border-ink/20 bg-field px-3 py-2.5 text-base placeholder:text-ink/40 focus-visible:outline-2 focus-visible:outline-ochre"
       />
     </div>

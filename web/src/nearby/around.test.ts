@@ -9,7 +9,7 @@ import { circle } from './circle.ts';
 const sarlat: Coordinates = [1.216, 44.89];
 const place = (id: string, lng: number, lat: number) => ({ id, lng, lat, categories: ['chateau'] }) as unknown as PlaceSummary;
 const places = [place('rocamadour', 1.618, 44.799), place('beynac', 1.145, 44.84), place('paris', 2.35, 48.85)];
-const filters: Filters = { categories: [], scheme: 'current', region: null, dept: null, localName: false, around: { center: sarlat, km: 50 } };
+const filters: Filters = { categories: [], scheme: 'current', region: null, dept: null, localName: false, companion: null, period: null, around: { center: sarlat, km: 50 } };
 
 it('ne garde que les lieux du rayon, avec les autres filtres', () => {
   expect(places.filter((item) => matches(item, filters)).map(({ id }) => id)).toEqual(['rocamadour', 'beynac']);

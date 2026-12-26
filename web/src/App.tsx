@@ -1,4 +1,4 @@
-import { Gem, List, LocateFixed, Map as MapIcon, Route, Search, SlidersHorizontal, WifiOff } from 'lucide-react';
+import { Gem, List, Map as MapIcon, Route, Search, SlidersHorizontal, WifiOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ItinerariesPanel } from './itineraries/ItinerariesPanel.tsx';
 import { ItineraryCard } from './itineraries/ItineraryCard.tsx';
@@ -6,11 +6,12 @@ import { useItineraries } from './itineraries/store.ts';
 import { cn } from './lib/cn.ts';
 import { ListPanel } from './list/ListPanel.tsx';
 import { useIsOnline } from './lib/offline.ts';
-import { currentPosition } from './lib/position.ts';
 import { useIsDesktop } from './lib/useMediaQuery.ts';
 import { AtlasMap } from './map/AtlasMap.tsx';
 import { OverseasBar } from './map/OverseasBar.tsx';
 import { MinePanel } from './mine/MinePanel.tsx';
+import { AroundBar } from './nearby/AroundBar.tsx';
+import { AroundButton } from './nearby/AroundButton.tsx';
 import { Notices } from './Notices.tsx';
 import { FiltersPanel } from './places/FiltersPanel.tsx';
 import { PlacePanel } from './places/PlacePanel.tsx';
@@ -39,6 +40,7 @@ export function App() {
   const isOnline = useIsOnline();
   const { tab, setTab, selectedId, select, filtersOpen, setFiltersOpen, setSearchOpen, listOpen, setListOpen } = useUi();
   const filterCount = useFilters(activeCount);
+  const around = useFilters((state) => state.around);
   const [columnOpen, setColumnOpen] = useState(true);
 
   useEffect(() => {
@@ -91,7 +93,7 @@ export function App() {
 
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 space-y-2 p-3 *:pointer-events-auto">
             {(tab !== 'itineraries' || !columnOpen) && <ItineraryCard onOpen={() => openTab('itineraries')} />}
-            <OverseasBar />
+            {around ? <div className="max-w-sm rounded-2xl border border-ink/20 bg-paper p-2 pl-4 shadow-md"><AroundBar /></div> : <OverseasBar />}
             <div className="pointer-events-none! flex items-end justify-between *:pointer-events-auto">
               <div className="flex gap-2">
                 <Button className="shadow-md" aria-expanded={isDesktop ? columnOpen : filtersOpen} onClick={() => (isDesktop ? setColumnOpen(!columnOpen) : setFiltersOpen(true))}>
@@ -112,7 +114,7 @@ export function App() {
                   </Button>
                 )}
               </div>
-              <LocateButton />
+              <AroundButton />
             </div>
           </div>
 
@@ -175,29 +177,6 @@ function LoadStatus({ failed, onRetry }: { failed: boolean; onRetry: () => void 
   return (
     <div role="status" className="absolute top-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-3 rounded-full border border-ink/20 bg-paper px-4 py-2 text-sm whitespace-nowrap shadow-md">
       {failed ? <>Les lieux n'ont pas pu être chargés.<button type="button" onClick={onRetry} className="min-h-9 font-medium underline">Réessayer</button></> : 'Chargement des lieux…'}
-    </div>
-  );
-}
-
-function LocateButton() {
-  const flyTo = useUi((state) => state.flyTo);
-  const [state, setState] = useState<'idle' | 'searching' | 'failed'>('idle');
-  const locate = () => {
-    setState('searching');
-    currentPosition().then(
-      ([lng, lat]) => {
-        setState('idle');
-        flyTo({ lat, lng, zoom: 11 });
-      },
-      () => setState('failed'),
-    );
-  };
-  return (
-    <div className="flex items-center gap-2">
-      {state === 'failed' && <p role="alert" className="rounded-full bg-paper px-3 py-2 text-sm shadow-md">Position indisponible</p>}
-      <Button size="icon" className="shadow-md" aria-label="Me localiser" onClick={locate}>
-        <LocateFixed aria-hidden className={cn('size-5!', state === 'searching' && 'animate-pulse')} />
-      </Button>
     </div>
   );
 }

@@ -2,11 +2,13 @@ import { CATEGORIES, type PlaceSummary } from '@atlas/shared';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Bookmark, Check, Heart, Map as MapIcon, SlidersHorizontal, Star } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { distance, formatNearby } from '../itineraries/routing.ts';
 import { useIsDesktop } from '../lib/useMediaQuery.ts';
+import { AroundBar } from '../nearby/AroundBar.tsx';
 import { CategoryDot } from '../places/CategoryDot.tsx';
 import { SORTS, useSettings, type Sort } from '../settings/store.ts';
 import { useAtlas } from '../store/atlas.ts';
-import { activeCount, matches, useFilters } from '../store/filters.ts';
+import { activeCount, useFilters, useKeptPlaces } from '../store/filters.ts';
 import { useFlags, type Flag } from '../store/flags.ts';
 import { useUi } from '../store/ui.ts';
 import { Button } from '../ui/button.tsx';
@@ -17,8 +19,8 @@ import { thumbUrl, useThumbs } from './thumbs.ts';
 const ROW_HEIGHT = 84;
 
 export function ListPanel() {
-  const { places, regions, status } = useAtlas();
-  const { categories, scheme, region, dept, localName } = useFilters();
+  const { regions, status } = useAtlas();
+  const around = useFilters((state) => state.around);
   const filterCount = useFilters(activeCount);
   const flags = useFlags((state) => state.flags);
   const { settings, change } = useSettings();
@@ -26,14 +28,16 @@ export function ListPanel() {
   const { paths, load } = useThumbs();
   const isDesktop = useIsDesktop();
   const scroller = useRef<HTMLDivElement>(null);
-  const { sort } = settings;
+  // Autour de soi, la distance prime tant qu'on ne choisit pas un autre tri.
+  const [byDistance, setByDistance] = useState(true);
+  const sort = around && byDistance ? 'distance' : settings.sort;
 
   useEffect(() => void load(), [load]);
 
-  const kept = useMemo(() => places.filter((place) => matches(place, { categories, scheme, region, dept, localName })), [places, categories, scheme, region, dept, localName]);
+  const kept = useKeptPlaces();
   // Seuls les tris personnels dépendent des notes : les autres ne sont pas refaits à chaque étoile.
-  const personal = sort === 'notoriety' || sort === 'name' ? null : flags;
-  const sorted = useMemo(() => sortPlaces(kept, sort, personal ?? {}), [kept, sort, personal]);
+  const personal = sort === 'notoriety' || sort === 'name' || sort === 'distance' ? null : flags;
+  const sorted = useMemo(() => sortPlaces(kept, sort, personal ?? {}, around?.center), [kept, sort, personal, around]);
   const regionNames = useMemo(() => new Map(regions.map(({ code, name }) => [code, name])), [regions]);
 
   const rows = useVirtualizer({ count: sorted.length, getScrollElement: () => scroller.current, estimateSize: () => ROW_HEIGHT, overscan: 6 });
@@ -62,13 +66,19 @@ export function ListPanel() {
           Trier par
           <select
             value={sort}
-            onChange={(event) => change({ sort: event.target.value as Sort })}
+            onChange={(event) => {
+              const isDistance = event.target.value === 'distance';
+              setByDistance(isDistance);
+              if (!isDistance) change({ sort: event.target.value as Sort });
+            }}
             className="h-10 min-w-0 flex-1 rounded-lg border border-ink/20 bg-paper px-2 text-base text-ink focus-visible:outline-2 focus-visible:outline-ochre"
           >
+            {around && <option value="distance">Distance</option>}
             {SORTS.map((value) => <option key={value} value={value}>{SORT_LABELS[value]}</option>)}
           </select>
         </label>
       </header>
+      {around && !isDesktop && <div className="shrink-0 border-b border-ink/15 px-4 py-2"><AroundBar /></div>}
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {status === 'ready' && sorted.length === 0 && <p className="px-4 py-6 text-ink/70">Aucun lieu avec ces filtres.</p>}
         <ul className="relative" style={{ height: rows.getTotalSize() }}>
@@ -77,7 +87,7 @@ export function ListPanel() {
             return (
               place && (
                 <li key={place.id} aria-setsize={sorted.length} aria-posinset={index + 1} className="absolute inset-x-0 top-0" style={{ height: ROW_HEIGHT, transform: `translateY(${start}px)` }}>
-                  <Row place={place} area={[place.commune === place.name ? null : place.commune, regionNames.get(place.region_current)].filter(Boolean).join(', ')} flag={flags[place.id]} path={paths[place.id]} still={!rows.isScrolling} selected={place.id === selectedId} onOpen={select} />
+                  <Row place={place} area={[place.commune === place.name ? null : place.commune, around ? `à ${formatNearby(distance(around.center, [place.lng, place.lat]))}` : regionNames.get(place.region_current)].filter(Boolean).join(', ')} flag={flags[place.id]} path={paths[place.id]} still={!rows.isScrolling} selected={place.id === selectedId} onOpen={select} />
                 </li>
               )
             );

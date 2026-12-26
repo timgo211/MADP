@@ -93,6 +93,9 @@ export async function roadRoute(points: readonly Coordinates[]): Promise<Route |
   }
 }
 
+/** Pour un lieu proche : « 120 m » plutôt que « 0,1 km ». */
+export const formatNearby = (meters: number): string => (meters < 995 ? `${Math.max(10, Math.round(meters / 10) * 10)} m` : formatDistance(meters));
+
 export const formatDistance = (meters: number): string =>
   meters < 10_000 ? `${(meters / 1000).toLocaleString('fr', { maximumFractionDigits: 1 })} km` : `${Math.round(meters / 1000).toLocaleString('fr')} km`;
 

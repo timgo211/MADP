@@ -7,6 +7,7 @@ import { plain } from '../places/search.ts';
 import { useAtlas } from '../store/atlas.ts';
 import { useUi } from '../store/ui.ts';
 import { Button } from '../ui/button.tsx';
+import { AlongRoute } from './AlongRoute.tsx';
 import { toCalendar } from './calendar.ts';
 import { formatDistance, formatDuration } from './routing.ts';
 import { coordinatesOf, nameOf, useItineraries } from './store.ts';
@@ -129,6 +130,8 @@ function ItineraryEditor({ itinerary }: { itinerary: Itinerary }) {
           ))}
         </ol>
       )}
+
+      {stops.length >= 2 && <AlongRoute itinerary={itinerary} />}
 
       {stops.length > 0 && <Button variant="primary" className="w-full" onClick={show}><MapIcon aria-hidden />Voir sur la carte</Button>}
       {stops.length > 0 && (

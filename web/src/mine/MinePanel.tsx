@@ -10,7 +10,9 @@ import { useUi } from '../store/ui.ts';
 import { BackupSection } from './BackupSection.tsx';
 import { SourcesPage } from './SourcesPage.tsx';
 import { WhatsNewPage } from './WhatsNewPage.tsx';
-import { byCategory, byRegion, formatShare, progressBy, type Progress } from './stats.ts';
+import { Badges } from './Badges.tsx';
+import { badgesOf } from './badges.ts';
+import { byCategory, byRegion, formatShare, mostVisited, progressBy, type Progress } from './stats.ts';
 
 const LISTS = {
   favorites: { label: 'Favoris', keep: (flag: Flag) => flag.is_favorite, empty: "Touche le cœur d'une fiche pour garder un lieu ici." },
@@ -131,13 +133,15 @@ function PlaceList({ view }: { view: keyof typeof LISTS }) {
 }
 
 function Stats() {
-  const { places, regions } = useAtlas();
+  const { places, regions, departments } = useAtlas();
   const flags = useFlags((state) => state.flags);
-  const { all, categories, areas } = useMemo(
+  const { all, categories, areas, top, badges } = useMemo(
     () => ({
       all: progressBy(places, flags, () => ['all'])[0],
       categories: progressBy(places, flags, byCategory),
       areas: progressBy(places, flags, byRegion),
+      top: mostVisited(progressBy(places, flags, ({ dept }) => [dept])),
+      badges: badgesOf(places, flags),
     }),
     [places, flags],
   );
@@ -145,9 +149,13 @@ function Stats() {
   if (!all) return null;
   return (
     <div className="space-y-7">
-      <p className="font-serif text-xl">
-        {all.visited.toLocaleString('fr')} {all.visited > 1 ? 'lieux visités' : 'lieu visité'} sur {all.total.toLocaleString('fr')}
-      </p>
+      <div>
+        <p className="font-serif text-xl">
+          {all.visited.toLocaleString('fr')} {all.visited > 1 ? 'lieux visités' : 'lieu visité'} sur {all.total.toLocaleString('fr')} ({formatShare(all)})
+        </p>
+        {top && <p className="mt-1 text-sm text-ink/70">Département le plus visité : {departments.find(({ code }) => code === top.code)?.name ?? top.code} ({top.visited.toLocaleString('fr')})</p>}
+      </div>
+      <Badges badges={badges} />
       <Bars title="Par catégorie" rows={categories.map((row) => ({ ...row, label: isCategory(row.code) ? CATEGORIES[row.code].label : row.code }))} />
       <Bars title="Par région" rows={areas.map((row) => ({ ...row, label: regionName(row.code) }))} />
     </div>

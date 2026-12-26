@@ -12,6 +12,7 @@ const SOURCE_PRIORITY = [
   'merimee',
   'plus_beaux_villages',
   'petites_cites',
+  'plus_beaux_detours',
   'art_et_histoire',
   'wikidata',
   'museofile',

@@ -249,6 +249,13 @@ export const labelledQuery = (label: string): string => `SELECT ?item ?nom ?lat 
   ${COORDINATES}
 }`;
 
+/** 6 sexies. Communes membres d'une association. */
+export const associationQuery = (association: string): string => `SELECT ?item ?nom ?lat ?lng ?liens WHERE {
+  ?item wdt:P463 wd:${association} ; wikibase:sitelinks ?liens .
+  OPTIONAL { ?item rdfs:label ?nom . FILTER(LANG(?nom) = "fr") }
+  ${COORDINATES}
+}`;
+
 /** 7. Contenu des fiches. */
 export const detailsQuery = (ids: readonly string[]): string => `SELECT ?item ?nom ?description ?image ?site ?article ?lat ?lng WHERE {
   VALUES ?item { ${values(ids)} }

@@ -24,6 +24,7 @@ Ou étape par étape :
 | `npm run ingest:unesco` | Patrimoine mondial | `data/normalized/unesco.json` |
 | `npm run ingest:merimee` | Toutes les notices de monuments historiques | `data/normalized/merimee.json` |
 | `npm run ingest:villages`, `ingest:cites` | Plus Beaux Villages, Petites Cités de Caractère | `plus_beaux_villages.json`, `petites_cites.json` |
+| `npm run ingest:detours` | Plus Beaux Détours de France (membres selon Wikidata) | `plus_beaux_detours.json` |
 | `npm run ingest:art-et-histoire` | Villes et Pays d'art et d'histoire | `art_et_histoire.json` |
 | `npm run ingest:sites-classes` | Sites classés ou inscrits | `sites_classes.json` |
 | `npm run ingest:museofile` | Musées de France | `museofile.json` |

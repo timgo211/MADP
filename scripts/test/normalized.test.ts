@@ -15,6 +15,7 @@ describe.each([
   { source: 'wikidata', min: 1000 },
   { source: 'plus_beaux_villages', min: 150 },
   { source: 'petites_cites', min: 180 },
+  { source: 'plus_beaux_detours', min: 100 },
   { source: 'art_et_histoire', min: 100 },
   { source: 'sites_classes', min: 500 },
   { source: 'museofile', min: 1100 },

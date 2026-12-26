@@ -16,6 +16,7 @@ const SOURCES: Record<string, { label: string; url: (id: string) => string }> = 
   architecture_contemporaine: { label: 'Base Mérimée', url: (id) => `https://pop.culture.gouv.fr/notice/merimee/${id}` },
   museofile: { label: 'Muséofile', url: (id) => `https://pop.culture.gouv.fr/notice/museo/${id}` },
   plus_beaux_villages: { label: 'Les Plus Beaux Villages de France', url: () => 'https://www.les-plus-beaux-villages-de-france.org' },
+  plus_beaux_detours: { label: 'Les Plus Beaux Détours de France', url: () => 'https://www.plusbeauxdetours.com' },
   petites_cites: { label: 'Petites Cités de Caractère', url: () => 'https://www.petitescitesdecaractere.com' },
   wikidata: { label: 'Wikidata', url: (id) => `https://www.wikidata.org/wiki/${id}` },
 };

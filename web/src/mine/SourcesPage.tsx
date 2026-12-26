@@ -81,6 +81,12 @@ const SECTIONS: readonly { title: string; sources: readonly Source[] }[] = [
         licenses: [LICENSES.open],
       },
       {
+        name: 'Les Plus Beaux Détours de France',
+        url: 'https://www.wikidata.org/wiki/Q3234783',
+        use: "Communes membres de l'association d'après Wikidata, rangées dans les villages remarquables. La liste peut différer de celle de l'année en cours.",
+        licenses: [LICENSES.cc0],
+      },
+      {
         name: "Villes et Pays d'art et d'histoire",
         url: 'https://fr.wikipedia.org/wiki/Villes_et_Pays_d%27art_et_d%27histoire',
         use: "Liste tirée des catégories de Wikipédia, coordonnées de Wikidata. Elle est incomplète, faute de liste nationale ouverte.",

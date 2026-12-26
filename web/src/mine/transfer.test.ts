@@ -57,7 +57,7 @@ it.each([['JSON', toJson], ['ZIP', toZip]])("rend exactement l'état exporté en
   await useFlags.getState().update('Q1', { status: 'visited', rating: 5, note: 'Superbe « vue » \n à midi 🌄', visited_on: '2026-07-14', companions: ['Léa', "L'équipe"], photos: ['p1', 'p2'] });
   await useFlags.getState().update('Q2', { status: 'to_visit', is_favorite: true });
   await useItineraries.getState().restore([itinerary]);
-  useSettings.getState().change({ theme: 'dark', gps: 'waze', radius: 50, corridor: 30, sort: 'rating' });
+  useSettings.getState().change({ theme: 'dark', gps: 'waze', radius: 50, corridor: 30, sort: 'rating', relief: true });
   const before = await onDisk();
   const saved = await currentBackup(new Date(0));
   const file = fileOf(await write(saved));
@@ -67,6 +67,7 @@ it.each([['JSON', toJson], ['ZIP', toZip]])("rend exactement l'état exporté en
   expect(await restoreBackup(file)).toEqual({ flags: 2, itineraries: 1, photos: 2, settings: true });
 
   expect(await onDisk()).toEqual(before);
+  expect(before.settings).toMatchObject({ relief: true });
   expect(before.photos).toHaveLength(2);
   expect(before.photos[0]?.bytes).not.toBe(before.photos[1]?.bytes);
   expect(await toJson(await currentBackup(new Date(0)))).toBe(await toJson(saved));

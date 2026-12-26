@@ -23,25 +23,28 @@ export interface Settings {
   corridor: Corridor;
   /** Ordre de la vue liste. */
   sort: Sort;
+  /** Ombrage du relief sur la carte. */
+  relief: boolean;
   /** Vide tant qu'aucun réglage n'a été touché. */
   updated_at: string;
 }
 
 /** Aussi lue par le script de web/index.html, qui pose le thème avant le premier affichage. */
 const KEY = 'atlas-reglages';
-export const DEFAULT_SETTINGS: Settings = { theme: 'system', gps: null, radius: 25, corridor: 15, sort: 'notoriety', updated_at: '' };
+export const DEFAULT_SETTINGS: Settings = { theme: 'system', gps: null, radius: 25, corridor: 15, sort: 'notoriety', relief: false, updated_at: '' };
 
 const oneOf = <T>(list: readonly T[], value: unknown, fallback: T): T => (list.includes(value as T) ? (value as T) : fallback);
 
 /** Un réglage inconnu ou abîmé reprend sa valeur de départ, sans perdre les autres. */
 export function readSettings(value: unknown): Settings {
-  const { theme, gps, radius, corridor, sort, updated_at } = (typeof value === 'object' && value !== null ? value : {}) as Partial<Record<keyof Settings, unknown>>;
+  const { theme, gps, radius, corridor, sort, relief, updated_at } = (typeof value === 'object' && value !== null ? value : {}) as Partial<Record<keyof Settings, unknown>>;
   return {
     theme: oneOf(THEMES, theme, DEFAULT_SETTINGS.theme),
     gps: oneOf<GpsApp | null>(GPS_APPS, gps, null),
     radius: oneOf(RADII, radius, DEFAULT_SETTINGS.radius),
     corridor: oneOf(CORRIDORS, corridor, DEFAULT_SETTINGS.corridor),
     sort: oneOf(SORTS, sort, DEFAULT_SETTINGS.sort),
+    relief: relief === true,
     updated_at: typeof updated_at === 'string' && !Number.isNaN(Date.parse(updated_at)) ? updated_at : '',
   };
 }

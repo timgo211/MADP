@@ -133,6 +133,12 @@ const SECTIONS: readonly { title: string; sources: readonly Source[] }[] = [
         licenses: [LICENSES.odbl],
       },
       {
+        name: 'Terrain Tiles (AWS, projet Tilezen Joerd)',
+        url: 'https://registry.opendata.aws/terrain-tiles/',
+        use: "Relief de la carte, quand il est allumé. Métropole : produit avec des données et informations Copernicus financées par l'Union européenne, couches EU-DEM. Outre-mer : SRTM et GMTED2010, avec l'aimable autorisation de l'U.S. Geological Survey, et ETOPO1, U.S. National Oceanic and Atmospheric Administration.",
+        licenses: [{ label: 'Crédits demandés', url: 'https://github.com/tilezen/joerd/blob/master/docs/attribution.md' }],
+      },
+      {
         name: 'IGN, Admin Express',
         url: 'https://github.com/gregoiredavid/france-geojson',
         use: "Contours des départements, des régions et des communes, édition 2018, par france-geojson. La commune d'un lieu est déduite de ses coordonnées.",

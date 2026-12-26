@@ -97,7 +97,7 @@ shared/     types, catégories et codes géographiques communs
 
 ## Hors ligne
 
-Après une première visite, l'application s'ouvre sans réseau, avec tous les lieux et toutes leurs fiches. Seuls les fonds de carte et les photos se limitent à ceux déjà vus. Statuts, avis, notes, visites, photos (JPEG de 1280 px au plus) et itinéraires sont dans IndexedDB, les réglages dans localStorage, sur l'appareil seulement.
+Après une première visite, l'application s'ouvre sans réseau, avec tous les lieux et toutes leurs fiches. Seuls les fonds de carte, le relief et les photos se limitent à ceux déjà vus ; le relief est éteint par défaut (« Mes Pépites »). Statuts, avis, notes, visites, photos (JPEG de 1280 px au plus) et itinéraires sont dans IndexedDB, les réglages dans localStorage, sur l'appareil seulement.
 
 Une nouvelle version se télécharge en arrière-plan, puis une bannière propose de recharger. À chaque version, compléter « Quoi de neuf » dans `web/src/mine/changelog.ts`.
 
@@ -113,6 +113,7 @@ La même liste s'affiche dans l'application, au bas de « Mes Pépites » (`web/
 - Base Mérimée : ministère de la Culture, Licence Ouverte. L'atlas garde les 3 000 monuments les plus traduits, toutes les notices d'outre-mer, et tous les châteaux et manoirs protégés, avec ou sans article Wikipédia.
 - Musées de France (Muséofile) et Petites Cités de Caractère (liste d'août 2023) : Licence Ouverte.
 - Plus Beaux Villages : ODbL. Une base publiée qui les contient doit rester sous ODbL.
+- Relief : Terrain Tiles (AWS, projet Tilezen Joerd), chargées en direct seulement si le réglage est allumé. Altitudes de Copernicus EU-DEM, USGS et NOAA.
 - Villes d'art et d'histoire, sites classés ou inscrits : catégories de Wikipédia, faute de liste nationale ouverte. Ces deux sources sont incomplètes.
 - Wikidata : CC0. Photos : Wikimedia Commons, auteur et licence enregistrés pour chaque photo.
 - Fond de carte : © contributeurs OpenStreetMap. Descriptions trop courtes remplacées par l'introduction de Wikipédia, et par le paragraphe suivant si elle est courte, CC BY-SA 4.0.

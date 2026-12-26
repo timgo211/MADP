@@ -38,6 +38,12 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
         runtimeCaching: [
           {
+            // À part : le relief ne doit pas chasser le fond de carte.
+            urlPattern: ({ url }) => url.pathname.includes('/elevation-tiles-prod/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'relief', cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 800, maxAgeSeconds: 90 * DAY, purgeOnQuotaError: true } },
+          },
+          {
             urlPattern: ({ url }) => /\/\d+\/\d+\/\d+(@2x)?\.(png|jpe?g|webp)$/.test(url.pathname),
             handler: 'CacheFirst',
             options: { cacheName: 'fond-de-carte', cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 3000, maxAgeSeconds: 30 * DAY, purgeOnQuotaError: true } },

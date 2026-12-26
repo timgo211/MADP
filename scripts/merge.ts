@@ -13,12 +13,13 @@ const readAreas = async (file: string): Promise<Areas> => JSON.parse(await readF
 
 const read = (source: string) => readNormalized(source, normalizedPlace);
 
-const [unesco, merimee, wikidata, plus_beaux_villages, petites_cites, art_et_histoire, sites_classes, museofile, jardins_remarquables, maisons_des_illustres, architecture_contemporaine, selection, detailList, extractList, resolver] = await Promise.all([
+const [unesco, merimee, wikidata, plus_beaux_villages, petites_cites, plus_beaux_detours, art_et_histoire, sites_classes, museofile, jardins_remarquables, maisons_des_illustres, architecture_contemporaine, selection, detailList, extractList, resolver] = await Promise.all([
   read('unesco'),
   read('merimee'),
   read('wikidata'),
   read('plus_beaux_villages'),
   read('petites_cites'),
+  read('plus_beaux_detours'),
   read('art_et_histoire'),
   read('sites_classes'),
   read('museofile'),
@@ -33,7 +34,7 @@ const [unesco, merimee, wikidata, plus_beaux_villages, petites_cites, art_et_his
 const details = new Map(detailList.map((detail) => [detail.wikidata_id, detail]));
 const extracts = new Map(extractList.map(({ wikidata_id, text }) => [wikidata_id, text]));
 
-const sources = { unesco, merimee: joinSelection(merimee, selection), wikidata, plus_beaux_villages, petites_cites, art_et_histoire, sites_classes, museofile, jardins_remarquables, maisons_des_illustres, architecture_contemporaine };
+const sources = { unesco, merimee: joinSelection(merimee, selection), wikidata, plus_beaux_villages, petites_cites, plus_beaux_detours, art_et_histoire, sites_classes, museofile, jardins_remarquables, maisons_des_illustres, architecture_contemporaine };
 const { located, rejects } = locate(Object.values(sources).flat(), details, (lat, lng) => resolver.resolve(lat, lng));
 const places = groupDuplicates(located, details).map((members) => combine(members, details, extracts));
 

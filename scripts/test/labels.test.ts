@@ -80,3 +80,14 @@ describe.runIf(existsSync(join(ATLAS_DIR, 'details'))).each([
     });
   },
 );
+
+describe.runIf(existsSync(join(ATLAS_DIR, 'details')))('catalogue embarqué : Plus Beaux Détours', () => {
+  const read = (file: string): unknown => JSON.parse(readFileSync(join(ATLAS_DIR, file), 'utf8'));
+  const details = Object.assign({}, ...readdirSync(join(ATLAS_DIR, 'details')).map((file) => read(`details/${file}`))) as Record<string, PlaceDetails>;
+  const places = (read('places.json') as PlaceSummary[]).filter(({ id }) => details[id]?.sources.some(({ source }) => source === 'plus_beaux_detours'));
+  it('range chaque commune, décrite, dans les villages remarquables, une seule fois', () => {
+    expect(places.length).toBeGreaterThan(100);
+    expect(places.filter(({ id, category, categories }) => !details[id]?.description?.trim() || !categories.includes('village_remarquable') || !categories.includes(category))).toEqual([]);
+    expect(new Set(places.map(({ name }) => name)).size).toBe(places.length);
+  });
+});

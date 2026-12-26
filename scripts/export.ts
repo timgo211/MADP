@@ -6,6 +6,7 @@ import { openDb } from '@atlas/server/db';
 import { getPlace, listDepartments, listPlaces, listRegions } from '@atlas/server/places';
 import { packPlace, type PlaceDetails, type PlaceSummary } from '@atlas/shared';
 import { loadCommunes, withCommunes } from './lib/communes.ts';
+import { corrector, loadCorrections } from './lib/corrections.ts';
 import { detailLines } from './lib/details.ts';
 import { lines } from './lib/lines.ts';
 import { readNormalized, sitelinks } from './lib/normalized.ts';
@@ -14,13 +15,15 @@ import { ATLAS_DIR } from './lib/paths.ts';
 import { thumbLines, thumbsOf } from './lib/thumbs.ts';
 
 const db = openDb();
-const places = listPlaces(db, {});
+const correct = corrector(await loadCorrections());
+const places = listPlaces(db, {}).map((place) => ({ ...place, name: correct(place.id, 'name', place.name) }));
 if (places.length === 0) throw new Error('Base vide : lancer d’abord npm run merge');
 
 const detailsOf = (summary: PlaceSummary): PlaceDetails => {
   const place = getPlace(db, summary.id);
   if (!place) throw new Error(`Lieu introuvable : ${summary.id}`);
-  return Object.fromEntries(Object.entries(place).filter(([key]) => !(key in summary))) as unknown as PlaceDetails;
+  const corrected = { ...place, description: correct(place.id, 'description', place.description) };
+  return Object.fromEntries(Object.entries(corrected).filter(([key]) => !(key in summary))) as unknown as PlaceDetails;
 };
 
 const cards = new Map(places.map((place) => [place.id, detailsOf(place)]));

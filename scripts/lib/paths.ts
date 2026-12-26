@@ -7,3 +7,4 @@ export const GEO_DIR = fileURLToPath(new URL('data/geo/', root));
 export const ATLAS_DIR = fileURLToPath(new URL('data/atlas/', root));
 export const ENV_FILE = fileURLToPath(new URL('.env', root));
 export const REJECTS_FILE = fileURLToPath(new URL('data/rejects.json', root));
+export const CORRECTIONS_FILE = fileURLToPath(new URL('data/manual/corrections.json', root));

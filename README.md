@@ -36,6 +36,7 @@ Ou étape par étape :
 | `npm run ingest:articles` | Paragraphe suivant des articles, pour les fiches de moins de 150 caractères. Seul, il complète aussi `data/atlas/details/` sans nouvel import | `data/normalized/wikipedia-articles.json` |
 | `npm run communes` | Commune de chaque lieu, d'après ses coordonnées. Compris dans `merge` ; seul, il ne demande ni base ni nouvel import | `data/atlas/places.json` |
 | `npm run ingest:notoriety` | Nombre de pages Wikimedia de chaque lieu, pour trier par notoriété. À lancer après `merge` | `sitelinks.json`, `data/atlas/places.json` |
+| `npm run corrections` | Coquilles des sources, relues à la main dans `data/manual/corrections.json`, et défauts répétés (`scripts/lib/corrections.ts`). Compris dans `merge` ; les fichiers sources ne changent pas | `data/atlas/places.json`, `data/atlas/details/` |
 | `npm run thumbs` | Photos des miniatures de la liste. Compris dans `merge` | `data/atlas/thumbs.json` |
 | `npm run merge` | Dédoublonnage, départements, régions, base SQLite, puis export du catalogue | `data/atlas.sqlite`, `data/rejects.json`, `data/atlas/` |
 

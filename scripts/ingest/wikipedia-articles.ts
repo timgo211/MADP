@@ -3,6 +3,7 @@
  * L'API des extraits ne donne qu'un article entier par appel : on lit donc le texte source, 50 articles à la fois.
  */
 import { longerExtract } from '../lib/articles.ts';
+import { corrector, loadCorrections } from '../lib/corrections.ts';
 import { readDetails, writeDetails } from '../lib/details.ts';
 import { cached, fetchText } from '../lib/http.ts';
 import { SHORT_DESCRIPTION, withExtract } from '../lib/merge.ts';
@@ -38,6 +39,7 @@ const fetchBatch = (titles: string): Promise<string> =>
     }),
   );
 
+const correct = corrector(await loadCorrections());
 const details = await readDetails();
 const intros = new Map((await readNormalized('wikipedia', wikipediaExtract)).map(({ wikidata_id, text }) => [wikidata_id, text]));
 // Les fiches déjà complétées ne sont plus courtes : sans elles, relancer le script les oublierait.
@@ -73,7 +75,7 @@ for (const { id, wikidata_id, title } of short) {
   const described = withExtract(place, text);
   if (described.description === text) counts.updated++;
   else counts.notLonger++;
-  details.set(id, { ...place, ...described });
+  details.set(id, { ...place, ...described, description: correct(id, 'description', described.description) });
 }
 await writeNormalized('wikipedia-articles', wikipediaExtract, [...extracts.values()].sort((a, b) => (a.wikidata_id < b.wikidata_id ? -1 : 1)));
 await writeDetails(details);

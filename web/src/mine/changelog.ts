@@ -12,6 +12,7 @@ export const RELEASES: readonly Release[] = [
     title: 'Des fiches moins courtes',
     changes: [
       'Plus de 2 300 fiches qui tenaient en une phrase ont maintenant un vrai paragraphe, tiré de Wikipédia.',
+      'Plus de 1 200 fiches relues : fautes de frappe, accents et apostrophes perdus.',
     ],
   },
   {

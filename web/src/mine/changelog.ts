@@ -10,7 +10,7 @@ export const RELEASES: readonly Release[] = [
   {
     date: '2026-12-26',
     title: 'Des lieux au bon endroit',
-    changes: ['31 lieux mal placés sur la carte ont retrouvé leur vraie position, parfois à plus de 100 km.'],
+    changes: ['29 lieux mal placés sur la carte ont retrouvé leur vraie position, parfois à plus de 100 km.'],
   },
   {
     date: '2026-12-26',

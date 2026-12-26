@@ -5,13 +5,21 @@ import { z } from 'zod';
 import type { DepartmentResolver } from './geo.ts';
 import { POSITIONS_FILE } from './paths.ts';
 
+const point = z.object({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+  dept: z.string().min(2),
+  /** Distance au centroïde de la commune attendue. */
+  km_to_centroid: z.number().nonnegative(),
+});
 const position = z.object({
   place_id: z.string().min(1),
   name: z.string().min(1),
+  /** Commune écrite dans la source. */
+  expected_commune: z.string().min(1),
   /** Position fausse de la source : si la source change, la correction ne s'applique plus. */
-  before: z.tuple([z.number(), z.number()]),
-  lat: z.number().min(-90).max(90),
-  lng: z.number().min(-180).max(180),
+  before: point,
+  after: point,
   reason: z.string().min(1),
 });
 export type Position = z.infer<typeof position>;
@@ -28,10 +36,10 @@ export function relocator(positions: readonly Position[], resolver: Pick<Departm
   const byPlace = new Map(positions.map((entry) => [entry.place_id, entry]));
   return (place: PlaceSummary): PlaceSummary => {
     const found = byPlace.get(place.id);
-    if (!found || Math.abs(place.lat - found.before[0]) > SAME || Math.abs(place.lng - found.before[1]) > SAME) return place;
-    const { lat, lng } = found;
+    if (!found || Math.abs(place.lat - found.before.lat) > SAME || Math.abs(place.lng - found.before.lng) > SAME) return place;
+    const { lat, lng } = found.after;
     const dept = resolver.resolve(lat, lng);
-    if (!dept) throw new Error(`Position corrigée hors de France : ${place.id}`);
+    if (dept !== found.after.dept) throw new Error(`${place.id} : département ${dept ?? 'inconnu'} au lieu de ${found.after.dept}`);
     return { ...place, lat, lng, dept, ...regionsOf(dept) };
   };
 }

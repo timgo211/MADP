@@ -16,6 +16,7 @@ import { usePlace } from './usePlace.ts';
 const MINISTRY = { label: 'Texte : ministère de la Culture, Licence Ouverte 2.0', url: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/' };
 const TEXT_CREDITS: Readonly<Record<string, { label: string; url: string }>> = {
   wikipedia: { label: 'Texte de Wikipédia, CC BY-SA 4.0', url: 'https://creativecommons.org/licenses/by-sa/4.0/deed.fr' },
+  wikidata: { label: 'Texte : Wikidata, CC0', url: 'https://creativecommons.org/publicdomain/zero/1.0/deed.fr' },
   jardins_remarquables: MINISTRY,
   maisons_des_illustres: MINISTRY,
   architecture_contemporaine: MINISTRY,

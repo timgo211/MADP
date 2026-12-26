@@ -4,7 +4,9 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { openDb } from '@atlas/server/db';
 import { getPlace, listDepartments, listPlaces, listRegions } from '@atlas/server/places';
-import type { PlaceDetails, PlaceSummary } from '@atlas/shared';
+import { packPlace, type PlaceDetails, type PlaceSummary } from '@atlas/shared';
+import { loadCommunes, withCommunes } from './lib/communes.ts';
+import { lines } from './lib/lines.ts';
 import { ATLAS_DIR } from './lib/paths.ts';
 
 const db = openDb();
@@ -17,15 +19,13 @@ const detailsOf = (summary: PlaceSummary): PlaceDetails => {
   return Object.fromEntries(Object.entries(place).filter(([key]) => !(key in summary))) as unknown as PlaceDetails;
 };
 
-// Une entrée par ligne : les différences entre deux exports restent lisibles.
-const lines = (items: readonly unknown[]): string => `[\n${items.map((item) => JSON.stringify(item)).join(',\n')}\n]\n`;
 // Un fichier de fiches par département : ouvrir un lieu ne fait lire que son département.
 const details = [...Map.groupBy(places, (place) => place.dept)].map(([dept, members]) => [
   `details/${dept}.json`,
   `{\n${members.map((place) => `${JSON.stringify(place.id)}:${JSON.stringify(detailsOf(place))}`).join(',\n')}\n}\n`,
 ]);
 const files: Record<string, string> = {
-  'places.json': lines(places),
+  'places.json': lines(withCommunes(places, await loadCommunes()).map(packPlace)),
   ...Object.fromEntries(details),
   'regions.json': lines(listRegions(db)),
   'departments.json': lines(listDepartments(db)),

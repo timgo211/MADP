@@ -6,6 +6,7 @@ const index = ['Château du Haut-Kœnigsbourg', 'Haut Fourneau', 'Mont-Saint-Mic
   place: { name } as PlaceSummary,
   key: plain(name),
   local: name === 'Pointe Saint-Mathieu' ? plain('Beg Lokmazhe') : '',
+  area: name === 'Haut Fourneau' ? plain('Buhl Haut-Rhin') : '',
   alias: name === 'Port de la Lune' ? plain('Bordeaux, port de la Lune') : '',
 }));
 const find = (query: string) => searchPlaces(index, query, 10).map(({ name }) => name);
@@ -22,6 +23,10 @@ it('trouve un lieu par son nom régional', () => {
 });
 it('trouve un bien UNESCO par son autre nom', () => {
   expect(find('bordeaux')).toEqual(['Port de la Lune']);
+});
+it('trouve un lieu par sa commune ou son département, après les noms', () => {
+  expect(find('buhl')).toEqual(['Haut Fourneau']);
+  expect(find('fourneau rhin')).toEqual(['Haut Fourneau']);
 });
 it('ne renvoie rien sans texte', () => {
   expect(find('  ')).toEqual([]);

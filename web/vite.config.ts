@@ -12,7 +12,8 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // La nouvelle version attend l'accord de l'utilisateur : voir web/src/lib/updates.ts.
+      registerType: 'prompt',
       injectRegister: false,
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
@@ -31,7 +32,6 @@ export default defineConfig({
       },
       workbox: {
         clientsClaim: true,
-        skipWaiting: true,
         // Seules les polices latines servent ici ; les autres se chargent à la demande.
         globPatterns: ['**/*.{js,css,html,svg,png,json}', '**/*-latin-wght-normal-*.woff2', '**/*-latin-ext-wght-normal-*.woff2'],
         // Le catalogue entier (data/atlas) et les contours suivent l'application : tout l'atlas est lisible sans réseau.

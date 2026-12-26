@@ -5,9 +5,11 @@ import { cn } from '../lib/cn.ts';
 import { CategoryDot } from '../places/CategoryDot.tsx';
 import { useAtlas } from '../store/atlas.ts';
 import { useFlags, type Flag } from '../store/flags.ts';
+import { SettingsSection } from '../settings/SettingsSection.tsx';
 import { useUi } from '../store/ui.ts';
 import { BackupSection } from './BackupSection.tsx';
 import { SourcesPage } from './SourcesPage.tsx';
+import { WhatsNewPage } from './WhatsNewPage.tsx';
 import { byCategory, byRegion, formatShare, progressBy, type Progress } from './stats.ts';
 
 const LISTS = {
@@ -17,12 +19,30 @@ const LISTS = {
 } as const;
 
 type View = keyof typeof LISTS | 'stats';
+/** Pages ouvertes depuis le bas de l'onglet. */
+const PAGES = [
+  { key: 'news', label: 'Quoi de neuf', Page: WhatsNewPage },
+  { key: 'sources', label: 'Sources et licences', Page: SourcesPage },
+] as const;
+type PageKey = (typeof PAGES)[number]['key'];
 const VIEWS: readonly View[] = ['favorites', 'to_visit', 'visited', 'stats'];
 
 export function MinePanel() {
   const [view, setView] = useState<View>('favorites');
-  const [sources, setSources] = useState<'unseen' | 'open' | 'closed'>('unseen');
-  if (sources === 'open') return <SourcesPage onBack={() => setSources('closed')} />;
+  const [page, setPage] = useState<PageKey | null>(null);
+  // Au retour, le focus revient sur le lien de la page quittée.
+  const [left, setLeft] = useState<PageKey | null>(null);
+  const opened = PAGES.find(({ key }) => key === page);
+  if (opened) {
+    return (
+      <opened.Page
+        onBack={() => {
+          setLeft(opened.key);
+          setPage(null);
+        }}
+      />
+    );
+  }
   return (
     <div className="space-y-4 px-5 py-5">
       <h2 className="font-serif text-2xl">Mes Pépites</h2>
@@ -40,15 +60,21 @@ export function MinePanel() {
         ))}
       </div>
       {view === 'stats' ? <Stats /> : <PlaceList view={view} />}
+      <SettingsSection />
       <BackupSection />
-      <button
-        type="button"
-        autoFocus={sources === 'closed'}
-        onClick={() => setSources('open')}
-        className="min-h-11 text-sm text-ink/70 underline decoration-ochre underline-offset-3 focus-visible:outline-2 focus-visible:outline-ochre"
-      >
-        Sources et licences
-      </button>
+      <div className="flex flex-col items-start">
+        {PAGES.map(({ key, label }) => (
+          <button
+            key={key}
+            type="button"
+            autoFocus={left === key}
+            onClick={() => setPage(key)}
+            className="min-h-11 text-sm text-ink/70 underline decoration-ochre underline-offset-3 focus-visible:outline-2 focus-visible:outline-ochre"
+          >
+            {label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

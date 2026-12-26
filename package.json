@@ -33,12 +33,14 @@
     "ingest:wikipedia": "npm run wikipedia -w scripts",
     "merge": "npm run merge -w scripts",
     "export": "npm run export -w scripts",
+    "communes": "npm run communes -w scripts",
     "test": "vitest run",
     "typecheck": "tsc -p shared && tsc -p scripts && tsc -p server && tsc -p web"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "concurrently": "^10.1.0",
+    "fake-indexeddb": "^6.2.9",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"

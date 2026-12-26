@@ -1,10 +1,13 @@
 import type { PlaceSummary } from '@atlas/shared';
-import { ArrowDown, ArrowLeft, ArrowUp, Map as MapIcon, Plus, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, CalendarPlus, Map as MapIcon, Plus, Trash2, X } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
+import { downloadFile } from '../lib/download.ts';
 import { useIsDesktop } from '../lib/useMediaQuery.ts';
+import { plain } from '../places/search.ts';
 import { useAtlas } from '../store/atlas.ts';
 import { useUi } from '../store/ui.ts';
 import { Button } from '../ui/button.tsx';
+import { toCalendar } from './calendar.ts';
 import { formatDistance, formatDuration } from './routing.ts';
 import { coordinatesOf, nameOf, useItineraries } from './store.ts';
 import type { Itinerary } from './types.ts';
@@ -73,6 +76,11 @@ function ItineraryEditor({ itinerary }: { itinerary: Itinerary }) {
     showAll(coordinatesOf(stops));
   };
 
+  const addToCalendar = () => {
+    const calendar = toCalendar(itinerary, byId);
+    if (calendar) downloadFile(`${plain(nameOf(itinerary)).replaceAll(' ', '-') || 'itineraire'}.ics`, 'text/calendar', calendar);
+  };
+
   return (
     <div className="space-y-5 px-5 py-4">
       <Button variant="ghost" size="sm" className="-ml-3" onClick={() => open(null)}><ArrowLeft aria-hidden />Tous les itinéraires</Button>
@@ -84,7 +92,7 @@ function ItineraryEditor({ itinerary }: { itinerary: Itinerary }) {
             value={itinerary.name}
             onChange={(event) => edit(id, { name: event.target.value })}
             placeholder="Trois jours en Bretagne"
-            className="mt-1 h-11 w-full rounded-lg border border-ink/20 bg-white/40 px-3 font-serif text-lg placeholder:text-ink/40 focus-visible:outline-2 focus-visible:outline-ochre"
+            className="mt-1 h-11 w-full rounded-lg border border-ink/20 bg-field px-3 font-serif text-lg placeholder:text-ink/40 focus-visible:outline-2 focus-visible:outline-ochre"
           />
         </label>
         <label htmlFor={fieldId} className="block">
@@ -94,7 +102,7 @@ function ItineraryEditor({ itinerary }: { itinerary: Itinerary }) {
             type="date"
             value={itinerary.planned_on ?? ''}
             onChange={(event) => edit(id, { planned_on: event.target.value || null })}
-            className="mt-1 block h-11 w-full appearance-none rounded-lg border border-ink/20 bg-white/40 px-3 text-base focus-visible:outline-2 focus-visible:outline-ochre"
+            className="mt-1 block h-11 w-full appearance-none rounded-lg border border-ink/20 bg-field px-3 text-base focus-visible:outline-2 focus-visible:outline-ochre"
           />
         </label>
       </div>
@@ -123,12 +131,20 @@ function ItineraryEditor({ itinerary }: { itinerary: Itinerary }) {
       )}
 
       {stops.length > 0 && <Button variant="primary" className="w-full" onClick={show}><MapIcon aria-hidden />Voir sur la carte</Button>}
+      {stops.length > 0 && (
+        <div>
+          <Button className="w-full" disabled={!itinerary.planned_on} aria-describedby={itinerary.planned_on ? undefined : `${fieldId}-agenda`} onClick={addToCalendar}>
+            <CalendarPlus aria-hidden />Ajouter à l'agenda
+          </Button>
+          {!itinerary.planned_on && <p id={`${fieldId}-agenda`} className="mt-1.5 text-center text-sm text-ink/65">Ajoute une date à l'itinéraire pour l'envoyer dans ton agenda.</p>}
+        </div>
+      )}
       {confirming ? (
         <div className="space-y-2 rounded-lg border border-ink/20 p-3">
           <p className="text-sm">Supprimer « {nameOf(itinerary)} » ?</p>
           <div className="flex gap-2">
             <Button className="flex-1" onClick={() => setConfirming(false)}>Garder</Button>
-            <Button className="flex-1 border-[#9C3F2E] text-[#9C3F2E]" onClick={() => remove(id)}>Supprimer</Button>
+            <Button className="flex-1 border-alert text-alert" onClick={() => remove(id)}>Supprimer</Button>
           </div>
         </div>
       ) : (
@@ -172,4 +188,4 @@ function Stop({ number, place, onOpen, onUp, onDown, onRemove }: StopProps) {
   );
 }
 
-const StorageWarning = () => <p role="alert" className="text-sm text-[#9C3F2E]">Ce navigateur refuse d'enregistrer tes itinéraires. Ils seront perdus à la fermeture.</p>;
+const StorageWarning = () => <p role="alert" className="text-sm text-alert">Ce navigateur refuse d'enregistrer tes itinéraires. Ils seront perdus à la fermeture.</p>;

@@ -33,6 +33,7 @@ Ou étape par étape :
 | `npm run ingest:architecture` | Architecture contemporaine remarquable | `architecture_contemporaine.json` |
 | `npm run ingest:wikidata` | Légendes, mégalithes, mémoire, gastronomie, nature, sélection Mérimée, noms régionaux, photos créditées | `data/normalized/wikidata.json`, `merimee-selection.json`, `wikidata-details.json` |
 | `npm run ingest:wikipedia` | Introduction des articles, pour les fiches sans vraie description. Long : Wikipédia limite le débit | `data/normalized/wikipedia.json` |
+| `npm run communes` | Commune de chaque lieu, d'après ses coordonnées. Compris dans `merge` ; seul, il ne demande ni base ni nouvel import | `data/atlas/places.json` |
 | `npm run merge` | Dédoublonnage, départements, régions, base SQLite, puis export du catalogue | `data/atlas.sqlite`, `data/rejects.json`, `data/atlas/` |
 
 - Les téléchargements restent dans `data/raw/`. Pour les refaire : `npm run ingest:unesco -- --refresh`.
@@ -90,9 +91,11 @@ shared/     types, catégories et codes géographiques communs
 
 ## Hors ligne
 
-Après une première visite, l'application s'ouvre sans réseau, avec tous les lieux et toutes leurs fiches. Seuls les fonds de carte et les photos se limitent à ceux déjà vus. Statuts, avis, notes et itinéraires sont dans IndexedDB, sur l'appareil seulement.
+Après une première visite, l'application s'ouvre sans réseau, avec tous les lieux et toutes leurs fiches. Seuls les fonds de carte et les photos se limitent à ceux déjà vus. Statuts, avis, notes et itinéraires sont dans IndexedDB, les réglages dans localStorage, sur l'appareil seulement.
 
-Dans « Mes Pépites », « Exporter » crée un fichier JSON (`user_flags` et `itineraries`) et « Importer » le relit, sans écraser ce qui est plus récent sur l'appareil.
+Une nouvelle version se télécharge en arrière-plan, puis une bannière propose de recharger. À chaque version, compléter « Quoi de neuf » dans `web/src/mine/changelog.ts`.
+
+Dans « Mes Pépites », « Exporter » crée un fichier JSON (`user_flags`, `itineraries` et `settings`) et « Importer » le relit, sans écraser ce qui est plus récent sur l'appareil.
 
 Le mode hors-ligne demande la version finale (`npm run build && npm run preview`) et une adresse en HTTPS, ou `localhost`.
 
@@ -107,4 +110,4 @@ La même liste s'affiche dans l'application, au bas de « Mes Pépites » (`web/
 - Villes d'art et d'histoire, sites classés ou inscrits : catégories de Wikipédia, faute de liste nationale ouverte. Ces deux sources sont incomplètes.
 - Wikidata : CC0. Photos : Wikimedia Commons, auteur et licence enregistrés pour chaque photo.
 - Fond de carte : © contributeurs OpenStreetMap. Descriptions trop courtes remplacées par l'introduction de Wikipédia, CC BY-SA 4.0.
-- Départements : IGN via [france-geojson](https://github.com/gregoiredavid/france-geojson). Collectivités : côtes d'OpenStreetMap (ODbL) via [geo-maps](https://github.com/simonepri/geo-maps), et Natural Earth, domaine public, pour les Terres australes.
+- Départements et communes : IGN via [france-geojson](https://github.com/gregoiredavid/france-geojson). Collectivités : côtes d'OpenStreetMap (ODbL) via [geo-maps](https://github.com/simonepri/geo-maps), et Natural Earth, domaine public, pour les Terres australes.

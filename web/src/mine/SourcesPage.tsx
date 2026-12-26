@@ -135,7 +135,7 @@ const SECTIONS: readonly { title: string; sources: readonly Source[] }[] = [
       {
         name: 'IGN, Admin Express',
         url: 'https://github.com/gregoiredavid/france-geojson',
-        use: 'Contours des départements et des régions, édition 2018, par france-geojson.',
+        use: "Contours des départements, des régions et des communes, édition 2018, par france-geojson. La commune d'un lieu est déduite de ses coordonnées.",
         licenses: [{ label: 'Licence Ouverte', url: LICENSES.open.url }],
       },
       {

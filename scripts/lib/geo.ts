@@ -60,7 +60,7 @@ export class DepartmentResolver {
     this.saintMartin = DepartmentResolver.index(saintMartin);
   }
 
-  private static index(areas: Areas): Area[] {
+  static index(areas: Areas): Area[] {
     return areas.features.map((feature) => {
       const polygons = polygonsOf(feature);
       const points = polygons.flatMap((polygon) => polygon[0] ?? []);
@@ -96,7 +96,7 @@ export class DepartmentResolver {
   }
 
   /** Contour contenant le point, sinon le plus proche à moins de 10 km. */
-  private static nearest(areas: readonly Area[], lat: number, lng: number): string | null {
+  static nearest(areas: readonly Area[], lat: number, lng: number): string | null {
     const point: Position = [lng, lat];
     const margin = COAST_TOLERANCE_KM / 60;
     const candidates = areas.filter(
@@ -115,6 +115,12 @@ export class DepartmentResolver {
     }
     return nearest?.code ?? null;
   }
+}
+
+/** Même recherche sur d'autres contours, par exemple les communes d'un département. */
+export function areaFinder(areas: Areas): (lat: number, lng: number) => string | null {
+  const index = DepartmentResolver.index(areas);
+  return (lat, lng) => DepartmentResolver.nearest(index, lat, lng);
 }
 
 /** Centre du plus grand polygone : point d'ancrage des bulles. */
